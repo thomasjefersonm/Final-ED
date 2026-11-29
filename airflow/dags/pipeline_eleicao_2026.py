@@ -6,14 +6,23 @@ Agendado pelo **Airflow** (não usa cron nem Agendador do Windows): todo dia às
     listar_tabelas → extracao_landing → landing_para_bronze → bronze_para_silver
         → validar_qualidade_silver → silver_para_gold
 
-O código de cada etapa fica em `include/pipeline/`; a DAG só define a ordem
-e o agendamento.
+Monitoramento:
+- Callbacks estruturados (`[MONITORAMENTO]`) registram sucesso, falha, duração e
+  exceção por task e por execução da DAG nos logs do Airflow.
+- Timeouts configurados por task (45 min) e por execução completa da DAG (2h).
 """
 
 import os
 
 import pendulum
 from airflow.sdk import dag, task
+
+from include.pipeline.monitoramento import (
+    callback_falha_dag,
+    callback_falha_task,
+    callback_sucesso_dag,
+    callback_sucesso_task,
+)
 
 SPARK_PYTHON = os.getenv("SPARK_VENV", "/opt/spark-venv") + "/bin/python"
 
@@ -24,7 +33,16 @@ SPARK_PYTHON = os.getenv("SPARK_VENV", "/opt/spark-venv") + "/bin/python"
     start_date=pendulum.datetime(2026, 11, 1, tz="America/Sao_Paulo"),
     catchup=False,
     max_active_runs=1,
-    default_args={"retries": 2, "retry_delay": pendulum.duration(minutes=1)},
+    dagrun_timeout=pendulum.duration(hours=2),
+    on_success_callback=callback_sucesso_dag,
+    on_failure_callback=callback_falha_dag,
+    default_args={
+        "retries": 2,
+        "retry_delay": pendulum.duration(minutes=1),
+        "execution_timeout": pendulum.duration(minutes=45),
+        "on_success_callback": callback_sucesso_task,
+        "on_failure_callback": callback_falha_task,
+    },
     tags=["eleicao_2026", "medalhao", "landing", "bronze", "silver", "qualidade", "gold"],
     doc_md=__doc__,
 )
