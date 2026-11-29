@@ -12,6 +12,7 @@ nav:
   - Home: index.md
   - Ambiente (Docker + MinIO): ambiente.md
   - Arquitetura medalhão: arquitetura.md
+  - Dashboard (KPIs e métricas): dashboard.md
 
 theme:
   name: material
