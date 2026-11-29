@@ -41,3 +41,31 @@ Usadas para validar os resultados do dashboard (Issue #25):
 Os KPIs e as métricas foram calculados com Spark diretamente sobre a Gold, no ambiente do
 Airflow, a partir da execução completa do pipeline. As duas primeiras conferências deram
 diferença zero nos dois turnos.
+
+## Validação (Issue #25)
+
+Os números do dashboard foram conferidos contra um cálculo independente: o script
+`dashboard/tests/validar_contra_gold.py` lê a mesma camada Gold com **Spark SQL** e compara
+com as funções do dashboard (`dashboard/indicadores.py`, pandas), para cada turno.
+
+Como rodar (ambiente do Airflow no ar):
+
+```bash
+docker cp dashboard/indicadores.py airflow_50cda5-scheduler-1:/tmp/indicadores.py
+docker cp dashboard/tests/validar_contra_gold.py airflow_50cda5-scheduler-1:/tmp/validar_contra_gold.py
+docker exec airflow_50cda5-scheduler-1 /opt/spark-venv/bin/python /tmp/validar_contra_gold.py
+```
+
+Conferências por turno:
+
+- 4 KPIs: eleitores aptos, comparecimento, abstenção, votos brancos e nulos.
+- Métrica 1: votos por candidato (13 candidatos no 1º turno, 2 no 2º).
+- Métrica 2: votos válidos por município (295 municípios).
+- Consistência: soma dos votos dos candidatos = votos válidos; soma dos municípios = votos válidos;
+  comparecimento + abstenções = aptos.
+
+Resultado: **APROVADO** nos dois turnos (1º turno: 4.501.081 votos válidos; 2º turno: 4.638.385).
+
+**Divergência encontrada e corrigida:** um candidato do 1º turno (PRTB, 184 votos) tem
+`nm_urna_candidato` nulo na `dim_candidato`. O `groupby` do pandas descartava essa chave e o
+dashboard perdia esses votos. Agora eles aparecem como `(SEM NOME DE URNA)`.

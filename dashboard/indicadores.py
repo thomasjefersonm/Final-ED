@@ -44,6 +44,8 @@ def votos_por_candidato(
     df = _no_turno(votacao, dim_turno, turno)
     df = df.merge(dim_candidato[["sk_candidato", "nm_urna_candidato"]], on="sk_candidato")
     df = df.merge(dim_partido[["sk_partido", "sg_partido"]], on="sk_partido")
+    # groupby descarta chave nula: sem isso, votos de candidato sem nome de urna sumiriam
+    df["nm_urna_candidato"] = df["nm_urna_candidato"].fillna("(SEM NOME DE URNA)")
     return (
         df.groupby(["nm_urna_candidato", "sg_partido"], as_index=False)["qt_votos"].sum()
         .rename(columns={"qt_votos": "votos"})
