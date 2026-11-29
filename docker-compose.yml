@@ -64,5 +64,24 @@ services:
         mc ls lake
     restart: "no"
 
+  dashboard:
+    # Dashboard (Streamlit) lendo a Gold direto do MinIO. Fica num profile para não
+    # ser construído por quem só quer o Data Lake:
+    #   docker compose --profile dashboard up -d --build dashboard   (http://localhost:8501)
+    profiles: ["dashboard"]
+    build: ./dashboard
+    container_name: final-ed-dashboard
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_GOLD_BUCKET: ${MINIO_GOLD_BUCKET:-gold}
+    ports:
+      - "${DASHBOARD_PORT:-8501}:8501"
+    restart: unless-stopped
+
 volumes:
   minio-data:
