@@ -9,7 +9,7 @@ import pandas as pd
 
 
 def _no_turno(fato: pd.DataFrame, dim_turno: pd.DataFrame, turno: int) -> pd.DataFrame:
-    ligado = fato.merge(dim_turno[["sk_turno", "nr_turno"]], on="sk_turno")
+    ligado = fato.merge(dim_turno[["sk_turno", "nr_turno"]], on="sk_turno", how="inner", validate="many_to_one")
     return ligado[ligado["nr_turno"] == turno]
 
 
@@ -42,8 +42,8 @@ def votos_por_candidato(
 ) -> pd.DataFrame:
     """Métrica 1: votos por candidato (com partido), do mais votado para o menos votado."""
     df = _no_turno(votacao, dim_turno, turno)
-    df = df.merge(dim_candidato[["sk_candidato", "nm_urna_candidato"]], on="sk_candidato")
-    df = df.merge(dim_partido[["sk_partido", "sg_partido"]], on="sk_partido")
+    df = df.merge(dim_candidato[["sk_candidato", "nm_urna_candidato"]], on="sk_candidato", how="inner", validate="many_to_one")
+    df = df.merge(dim_partido[["sk_partido", "sg_partido"]], on="sk_partido", how="inner", validate="many_to_one")
     # groupby descarta chave nula: sem isso, votos de candidato sem nome de urna sumiriam
     df["nm_urna_candidato"] = df["nm_urna_candidato"].fillna("(SEM NOME DE URNA)")
     return (
@@ -62,7 +62,7 @@ def votos_por_municipio(
 ) -> pd.DataFrame:
     """Métrica 2: votos válidos por município, do maior para o menor."""
     df = _no_turno(apuracao, dim_turno, turno)
-    df = df.merge(dim_secao[["sk_secao", "nm_municipio"]], on="sk_secao")
+    df = df.merge(dim_secao[["sk_secao", "nm_municipio"]], on="sk_secao", how="inner", validate="many_to_one")
     return (
         df.groupby("nm_municipio", as_index=False)["qt_votos_validos"].sum()
         .rename(columns={"qt_votos_validos": "votos"})
