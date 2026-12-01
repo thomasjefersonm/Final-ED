@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="pt_BR" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="description" content="Pipeline de dados com Data Lake (MinIO), arquitetura medalhão, Apache Airflow, Apache Spark e Delta Lake" /><meta name="author" content="Grupo Final-ED (Engenharia de Software · UNISATC)" /><link rel="canonical" href="https://thomasjefersonm.github.io/Final-ED/" />
+      <link rel="shortcut icon" href="img/favicon.ico" />
+    <title>Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="stylesheets/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "Contextualiza\u00e7\u00e3o";
+        var mkdocs_page_input_path = "index.md";
+        var mkdocs_page_url = "/Final-ED/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href="." class="icon icon-home"> Trabalho Final - Pipeline de dados da Eleição Presidencial 2026
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="./search.html" method="get">
+      <input type="text" name="q" placeholder="Buscar documentos" aria-label="Buscar documentos" title="Digite o termo a ser buscado aqui" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Menu de navegação">
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">Contextualização</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#objetivo">Objetivo</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#cenario-e-conjunto-de-dados">Cenário e conjunto de dados</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#modelo-er">Modelo ER</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#ddl-postgresql">DDL (PostgreSQL)</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#arquitetura">Arquitetura</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#ferramentas">Ferramentas</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#requisitos-do-trabalho">Requisitos do trabalho</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#termos-em-linguagem-simples">Termos em linguagem simples</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#paginas">Páginas</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#integrantes">Integrantes</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="extracao/">1. Extração (Landing)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="bronze/">2. Ingestão (Bronze)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="silver/">3. Data Quality (Silver)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="gold/">4. Modelagem (Gold)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="orquestracao/">5. Orquestração (Airflow)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="incremental/">6. Carga incremental</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="dashboard/">7. Dashboard</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Menu de navegação em dispositivo móvel">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href=".">Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href="." class="icon icon-home" aria-label="Documentos"></a></li>
+      <li class="breadcrumb-item active">Contextualização</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/thomasjefersonm/Final-ED/edit/main/docs/index.md">Editar em Final-ED</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="contextualizacao-do-trabalho">Contextualização do Trabalho<a class="headerlink" href="#contextualizacao-do-trabalho" title="Permanent link">&para;</a></h1>
+<p>Trabalho final da disciplina de <strong>Engenharia de Dados</strong>, da 5ª fase de <strong>Engenharia de Software</strong> da <strong>UNISATC</strong>, com o professor <strong>Jorge Luiz da Silva</strong>.</p>
+<p>Nos trabalhos anteriores o grupo montou o pipeline em partes (Spark local e depois Databricks). Aqui o caminho inteiro foi construído do zero, em containers Docker: do banco de origem até o dashboard. O código está no repositório <a href="https://github.com/thomasjefersonm/Final-ED">thomasjefersonm/Final-ED</a>, e as instruções de instalação ficam no <a href="https://github.com/thomasjefersonm/Final-ED#instalação">README</a>.</p>
+<h2 id="objetivo">Objetivo<a class="headerlink" href="#objetivo" title="Permanent link">&para;</a></h2>
+<p>Construir um <strong>pipeline de dados</strong> completo: ler os dados de um banco de origem, copiar para um <strong>Data Lake</strong> com a <strong>arquitetura medalhão</strong> (Landing, Bronze, Silver e Gold), transformar com <strong>Apache Spark</strong>, gravar em <strong>Delta Lake</strong> e entregar um <strong>modelo dimensional</strong> consumido por um <strong>dashboard</strong> com 4 KPIs e 2 métricas. Tudo orquestrado e agendado pelo <strong>Apache Airflow</strong>.</p>
+<h2 id="cenario-e-conjunto-de-dados">Cenário e conjunto de dados<a class="headerlink" href="#cenario-e-conjunto-de-dados" title="Permanent link">&para;</a></h2>
+<p>O cenário é a <strong>eleição presidencial de 2026</strong> (1º e 2º turno), com os resultados publicados no <a href="https://dadosabertos.tse.jus.br/dataset/resultados-2026">Portal de Dados Abertos do TSE</a>. Os arquivos usados foram a votação por seção eleitoral, o detalhe da apuração por seção e o histórico de totalização dos dois turnos.</p>
+<p>Os CSVs do TSE foram normalizados em um banco <strong>PostgreSQL</strong> (<code>eleicao_2026_arq</code>) com <strong>14 tabelas</strong>. Para o pipeline rodar em máquinas comuns, o banco foi recortado para o estado de <strong>Santa Catarina</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Tabela</th>
+<th style="text-align: right;">Linhas</th>
+<th>Conteúdo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>votacao_secao</code></td>
+<td style="text-align: right;">138.278</td>
+<td>votos de cada candidato por seção e turno</td>
+</tr>
+<tr>
+<td><code>totalizacao_candidato</code></td>
+<td style="text-align: right;">46.300</td>
+<td>evolução da apuração por candidato</td>
+</tr>
+<tr>
+<td><code>apuracao_secao</code></td>
+<td style="text-align: right;">34.652</td>
+<td>aptos, comparecimento, abstenções, brancos e nulos por seção e turno</td>
+</tr>
+<tr>
+<td><code>secao</code></td>
+<td style="text-align: right;">17.326</td>
+<td>seções eleitorais</td>
+</tr>
+<tr>
+<td><code>totalizacao</code></td>
+<td style="text-align: right;">8.685</td>
+<td>evolução da apuração por município e zona</td>
+</tr>
+<tr>
+<td><code>local_votacao</code></td>
+<td style="text-align: right;">3.452</td>
+<td>locais de votação</td>
+</tr>
+<tr>
+<td><code>municipio</code></td>
+<td style="text-align: right;">295</td>
+<td>municípios</td>
+</tr>
+<tr>
+<td><code>zona</code></td>
+<td style="text-align: right;">100</td>
+<td>zonas eleitorais</td>
+</tr>
+<tr>
+<td><code>partido</code></td>
+<td style="text-align: right;">30</td>
+<td>partidos</td>
+</tr>
+<tr>
+<td><code>candidato</code></td>
+<td style="text-align: right;">13</td>
+<td>candidatos</td>
+</tr>
+<tr>
+<td><code>turno</code></td>
+<td style="text-align: right;">2</td>
+<td>1º e 2º turno</td>
+</tr>
+<tr>
+<td><code>uf</code></td>
+<td style="text-align: right;">1</td>
+<td>Santa Catarina</td>
+</tr>
+<tr>
+<td><code>cargo</code></td>
+<td style="text-align: right;">1</td>
+<td>Presidente</td>
+</tr>
+<tr>
+<td><code>eleicao</code></td>
+<td style="text-align: right;">1</td>
+<td>Eleição geral de 2026</td>
+</tr>
+</tbody>
+</table>
+<h3 id="modelo-er">Modelo ER<a class="headerlink" href="#modelo-er" title="Permanent link">&para;</a></h3>
+<div class="mermaid">erDiagram
+    eleicao ||--o{ turno : possui
+    uf ||--o{ municipio : contem
+    uf ||--o{ zona : contem
+    municipio ||--o{ local_votacao : tem
+    zona ||--o{ local_votacao : atende
+    zona ||--o{ secao : agrupa
+    municipio ||--o{ secao : sedia
+    cargo ||--o{ candidato : disputado_por
+    partido ||--o{ candidato : filia
+    turno ||--o{ apuracao_secao : apura
+    secao ||--o{ apuracao_secao : apurada_em
+    local_votacao ||--o{ apuracao_secao : funciona_em
+    apuracao_secao ||--o{ votacao_secao : detalha
+    candidato ||--o{ votacao_secao : recebe
+    turno ||--o{ totalizacao : totaliza
+    municipio ||--o{ totalizacao : de
+    zona ||--o{ totalizacao : de
+    totalizacao ||--o{ totalizacao_candidato : detalha
+    candidato ||--o{ totalizacao_candidato : recebe</div>
+<p>O modelo está na terceira forma normal: cada informação fica em um só lugar, e as tabelas se ligam por chaves estrangeiras.</p>
+<h3 id="ddl-postgresql">DDL (PostgreSQL)<a class="headerlink" href="#ddl-postgresql" title="Permanent link">&para;</a></h3>
+<p>Trecho das duas tabelas principais. O script completo está em <a href="https://github.com/thomasjefersonm/Final-ED/blob/main/Banco_normalizado/01_schema.sql"><code>Banco_normalizado/01_schema.sql</code></a>.</p>
+<div class="highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">apuracao_secao</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">id_turno</span><span class="w">            </span><span class="nb">smallint</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">turno</span><span class="w"> </span><span class="p">(</span><span class="n">id_turno</span><span class="p">),</span>
+<span class="w">    </span><span class="n">id_secao</span><span class="w">            </span><span class="nb">integer</span><span class="w">   </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">secao</span><span class="w"> </span><span class="p">(</span><span class="n">id_secao</span><span class="p">),</span>
+<span class="w">    </span><span class="n">id_local_votacao</span><span class="w">    </span><span class="nb">integer</span><span class="w">   </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">local_votacao</span><span class="w"> </span><span class="p">(</span><span class="n">id_local_votacao</span><span class="p">),</span>
+<span class="w">    </span><span class="n">qt_aptos</span><span class="w">            </span><span class="nb">integer</span><span class="w">   </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">qt_aptos</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">qt_comparecimento</span><span class="w">   </span><span class="nb">integer</span><span class="w">   </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">qt_comparecimento</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">qt_abstencoes</span><span class="w">       </span><span class="nb">integer</span><span class="w">   </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">qt_abstencoes</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">qt_votos_nominais</span><span class="w">   </span><span class="nb">integer</span><span class="w">   </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">qt_votos_nominais</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">qt_votos_brancos</span><span class="w">    </span><span class="nb">integer</span><span class="w">   </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">qt_votos_brancos</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">qt_votos_nulos</span><span class="w">      </span><span class="nb">integer</span><span class="w">   </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">qt_votos_nulos</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">    </span><span class="c1">-- ... demais colunas</span>
+<span class="w">    </span><span class="n">dt_carga</span><span class="w">            </span><span class="k">timestamp</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">(),</span>
+<span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">id_turno</span><span class="p">,</span><span class="w"> </span><span class="n">id_secao</span><span class="p">),</span>
+<span class="w">    </span><span class="k">CONSTRAINT</span><span class="w"> </span><span class="n">ck_apuracao_aptos</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="k">NOT</span><span class="w"> </span><span class="n">st_secao_instalada</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="n">qt_comparecimento</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">qt_abstencoes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">qt_aptos</span><span class="p">)</span>
+<span class="p">);</span>
+
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">votacao_secao</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">id_turno</span><span class="w">      </span><span class="nb">smallint</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">id_secao</span><span class="w">      </span><span class="nb">integer</span><span class="w">   </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">sq_candidato</span><span class="w">  </span><span class="nb">bigint</span><span class="w">    </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">candidato</span><span class="w"> </span><span class="p">(</span><span class="n">sq_candidato</span><span class="p">),</span>
+<span class="w">    </span><span class="n">qt_votos</span><span class="w">      </span><span class="nb">integer</span><span class="w">   </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">qt_votos</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">    </span><span class="n">dt_carga</span><span class="w">      </span><span class="k">timestamp</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">(),</span>
+<span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">id_turno</span><span class="p">,</span><span class="w"> </span><span class="n">id_secao</span><span class="p">,</span><span class="w"> </span><span class="n">sq_candidato</span><span class="p">),</span>
+<span class="w">    </span><span class="k">FOREIGN</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">id_turno</span><span class="p">,</span><span class="w"> </span><span class="n">id_secao</span><span class="p">)</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">apuracao_secao</span><span class="w"> </span><span class="p">(</span><span class="n">id_turno</span><span class="p">,</span><span class="w"> </span><span class="n">id_secao</span><span class="p">)</span>
+<span class="p">);</span>
+</code></pre></div>
+<p>A coluna <code>dt_carga</code> registra quando a linha foi gravada ou corrigida. É ela que permite a carga incremental.</p>
+<h2 id="arquitetura">Arquitetura<a class="headerlink" href="#arquitetura" title="Permanent link">&para;</a></h2>
+<div class="mermaid">flowchart LR
+    PG[("PostgreSQL&lt;br/&gt;origem&lt;br/&gt;14 tabelas")]
+    subgraph AF["Apache Airflow · DAG pipeline_eleicao_2026 · todo dia às 02h"]
+        direction LR
+        subgraph LAKE["MinIO · Data Lake"]
+            direction LR
+            L["landing&lt;br/&gt;CSV"] --&gt; B["bronze&lt;br/&gt;Delta"] --&gt; S["silver&lt;br/&gt;Delta"] --&gt; G["gold&lt;br/&gt;Delta"]
+        end
+    end
+    PG --&gt; L
+    G --&gt; D["Dashboard&lt;br/&gt;Streamlit"]</div>
+<blockquote>
+<p><strong>Em poucas palavras:</strong> é como uma apuração feita em etapas. Primeiro as urnas chegam fechadas (landing), depois os boletins são copiados para o livro oficial sem alterar nada (bronze), em seguida são conferidos e corrigidos (silver) e, por fim, viram o resultado organizado que todo mundo consegue ler (gold).</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Camada</th>
+<th>Pergunta que responde</th>
+<th>Em linguagem simples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Origem</td>
+<td>Onde os dados nascem?</td>
+<td>Banco PostgreSQL com as 14 tabelas da eleição</td>
+</tr>
+<tr>
+<td>Landing</td>
+<td>O que chegou?</td>
+<td>Arquivos CSV, cópia fiel da origem</td>
+</tr>
+<tr>
+<td>Bronze</td>
+<td>O que foi registrado?</td>
+<td>Os mesmos dados, agora em tabelas Delta, com o nome do arquivo de onde vieram</td>
+</tr>
+<tr>
+<td>Silver</td>
+<td>O que está correto?</td>
+<td>Dados limpos, com os tipos certos e sem repetição</td>
+</tr>
+<tr>
+<td>Gold</td>
+<td>O que o negócio quer ver?</td>
+<td>Fatos e dimensões prontos para o dashboard</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ferramentas">Ferramentas<a class="headerlink" href="#ferramentas" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Ferramenta</th>
+<th>Versão</th>
+<th>Papel no projeto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PostgreSQL</td>
+<td>18</td>
+<td>Banco de origem</td>
+</tr>
+<tr>
+<td>Apache Airflow (Astro CLI)</td>
+<td>3.x</td>
+<td>Orquestração e agendamento</td>
+</tr>
+<tr>
+<td>MinIO</td>
+<td><code>pgsty/minio</code> 2026-08-04</td>
+<td>Object storage do Data Lake</td>
+</tr>
+<tr>
+<td>Apache Spark (PySpark)</td>
+<td>3.5.3</td>
+<td>Motor de transformação</td>
+</tr>
+<tr>
+<td>Delta Lake</td>
+<td>3.2.1</td>
+<td>Formato das camadas bronze, silver e gold</td>
+</tr>
+<tr>
+<td>Streamlit</td>
+<td>1.67</td>
+<td>Dashboard</td>
+</tr>
+<tr>
+<td>Docker e Docker Compose</td>
+<td>v2+</td>
+<td>Executam todos os serviços</td>
+</tr>
+</tbody>
+</table>
+<h2 id="requisitos-do-trabalho">Requisitos do trabalho<a class="headerlink" href="#requisitos-do-trabalho" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Requisito</th>
+<th>Como foi atendido</th>
+<th>Página</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Origem com no mínimo 10 tabelas e 10.000 linhas nas principais</td>
+<td>PostgreSQL com 14 tabelas; as principais têm de 17 mil a 138 mil linhas</td>
+<td>esta</td>
+</tr>
+<tr>
+<td>Dataset de utilidade pública, normalizado</td>
+<td>Resultados da eleição de 2026 (TSE), em terceira forma normal</td>
+<td>esta</td>
+</tr>
+<tr>
+<td>Ingestão por ferramenta de orquestração, sem cron</td>
+<td>Apache Airflow em Docker</td>
+<td><a href="orquestracao/">5. Orquestração</a></td>
+</tr>
+<tr>
+<td>Data Lake em object storage com arquitetura medalhão</td>
+<td>MinIO com os buckets <code>landing</code>, <code>bronze</code>, <code>silver</code> e <code>gold</code></td>
+<td><a href="extracao/">1</a> a <a href="gold/">4</a></td>
+</tr>
+<tr>
+<td>Landing em CSV; bronze, silver e gold em Delta Lake</td>
+<td>CSV na landing e Delta nas demais</td>
+<td><a href="extracao/">1</a> a <a href="gold/">4</a></td>
+</tr>
+<tr>
+<td>Transformação com Apache Spark</td>
+<td>PySpark em todas as transformações</td>
+<td><a href="bronze/">2</a> a <a href="gold/">4</a></td>
+</tr>
+<tr>
+<td>Atividades orquestradas e agendadas</td>
+<td>Uma DAG com todas as etapas, todo dia às 02h</td>
+<td><a href="orquestracao/">5. Orquestração</a></td>
+</tr>
+<tr>
+<td>Gold em formato dimensional</td>
+<td>5 dimensões e 2 fatos</td>
+<td><a href="gold/">4. Modelagem</a></td>
+</tr>
+<tr>
+<td>Dimensões com SCD tipo 2 e fatos com carga incremental</td>
+<td><code>MERGE</code> do Delta Lake</td>
+<td><a href="gold/">4. Modelagem</a> e <a href="incremental/">6. Carga incremental</a></td>
+</tr>
+<tr>
+<td>4 KPIs e 2 métricas em One Page View, lendo a gold</td>
+<td>Streamlit lendo as tabelas Delta direto do MinIO</td>
+<td><a href="dashboard/">7. Dashboard</a></td>
+</tr>
+<tr>
+<td>GitHub com Pull Requests, <code>main</code> protegida e issues</td>
+<td><a href="https://github.com/thomasjefersonm/Final-ED/issues">Issues</a> e <a href="https://github.com/thomasjefersonm/Final-ED/pulls?q=is%3Apr">Pull Requests</a> do repositório</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<h2 id="termos-em-linguagem-simples">Termos em linguagem simples<a class="headerlink" href="#termos-em-linguagem-simples" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pipeline</td>
+<td>Sequência de etapas que leva o dado da origem até o destino</td>
+</tr>
+<tr>
+<td>Data Lake</td>
+<td>Lugar onde os arquivos de dados ficam guardados, em todas as fases</td>
+</tr>
+<tr>
+<td>Object storage</td>
+<td>Tipo de armazenamento que guarda arquivos em "baldes" (buckets), como o Amazon S3; aqui é o MinIO</td>
+</tr>
+<tr>
+<td>Arquitetura medalhão</td>
+<td>Organização do Data Lake em camadas, da mais bruta à mais refinada</td>
+</tr>
+<tr>
+<td>Delta Lake</td>
+<td>Formato de tabela que guarda os dados e o histórico de tudo o que mudou nela</td>
+</tr>
+<tr>
+<td>Spark</td>
+<td>Motor que processa grandes volumes de dados</td>
+</tr>
+<tr>
+<td>DAG</td>
+<td>O "roteiro" do Airflow: quais tarefas rodam e em que ordem</td>
+</tr>
+<tr>
+<td>Carga incremental</td>
+<td>Levar só o que é novo ou mudou, em vez de copiar tudo de novo</td>
+</tr>
+<tr>
+<td>Checkpoint</td>
+<td>Anotação de até onde a última carga chegou</td>
+</tr>
+<tr>
+<td>Fato</td>
+<td>Tabela com os números que se quer medir (votos, comparecimento)</td>
+</tr>
+<tr>
+<td>Dimensão</td>
+<td>Tabela com o contexto dos números (candidato, seção, turno)</td>
+</tr>
+<tr>
+<td>SCD tipo 2</td>
+<td>Forma de guardar o histórico de uma dimensão: quando algo muda, a versão antiga é fechada e uma nova é criada</td>
+</tr>
+<tr>
+<td>MERGE</td>
+<td>Comando que insere o que é novo e atualiza o que mudou, de uma só vez</td>
+</tr>
+<tr>
+<td>KPI</td>
+<td>Indicador principal, acompanhado de perto</td>
+</tr>
+</tbody>
+</table>
+<h2 id="paginas">Páginas<a class="headerlink" href="#paginas" title="Permanent link">&para;</a></h2>
+<p>A documentação segue a ordem em que o dado caminha: <a href="extracao/">1. Extração (Landing)</a>, <a href="bronze/">2. Ingestão (Bronze)</a>, <a href="silver/">3. Data Quality (Silver)</a> e <a href="gold/">4. Modelagem (Gold)</a>. Em seguida vêm a <a href="orquestracao/">5. Orquestração</a>, que junta todas as etapas em uma DAG, a <a href="incremental/">6. Carga incremental</a>, com o roteiro da demonstração, e o <a href="dashboard/">7. Dashboard</a>.</p>
+<h2 id="integrantes">Integrantes<a class="headerlink" href="#integrantes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Artur Bristot Rocha</li>
+<li>Bruno Ghisi da Silva</li>
+<li>Jean Vitor Vieira</li>
+<li>Mateus Salles Melo</li>
+<li>Thomas Jeferson da Silva Maggi</li>
+</ul>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Navegação no rodapé">
+        <a href="extracao/" class="btn btn-neutral float-right" title="1. Extração (Landing)">Seguinte <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Engenharia de Dados · Engenharia de Software · UNISATC</p>
+  </div>
+
+  Construído com <a href="https://www.mkdocs.org/">MkDocs</a> usando um <a href="https://github.com/readthedocs/sphinx_rtd_theme">tema</a> provido por <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versões">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/thomasjefersonm/Final-ED" class="fa fa-code-fork" style="color: #fcfcfc"> Final-ED</a>
+        </span>
+    
+    
+    
+      <span><a href="extracao/" style="color: #fcfcfc">Seguinte &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = ".";</script>
+    <script src="js/theme_extra.js"></script>
+    <script src="js/theme.js"></script>
+      <script src="https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js"></script>
+      <script src="search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>
+
+<!--
+MkDocs version : 1.6.1
+Build Date UTC : 2026-12-01 23:23:46.144580+00:00
+-->

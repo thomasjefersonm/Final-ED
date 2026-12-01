@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="pt_BR" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Grupo Final-ED (Engenharia de Software · UNISATC)" /><link rel="canonical" href="https://thomasjefersonm.github.io/Final-ED/silver/" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>3. Data Quality (Silver) - Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../stylesheets/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "3. Data Quality (Silver)";
+        var mkdocs_page_input_path = "silver.md";
+        var mkdocs_page_url = "/Final-ED/silver/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Trabalho Final - Pipeline de dados da Eleição Presidencial 2026
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Buscar documentos" aria-label="Buscar documentos" title="Digite o termo a ser buscado aqui" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Menu de navegação">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Contextualização</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../extracao/">1. Extração (Landing)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../bronze/">2. Ingestão (Bronze)</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">3. Data Quality (Silver)</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#o-que-e-a-camada-silver">O que é a camada silver</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#regras-de-data-quality-aplicadas">Regras de Data Quality aplicadas</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#como-funciona">Como funciona</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#validacao-de-qualidade">Validação de qualidade</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#resultado-silvervotacao_secao">Resultado – silver.votacao_secao</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#resultado-resumo-da-carga-e-da-validacao">Resultado – resumo da carga e da validação</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../gold/">4. Modelagem (Gold)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../orquestracao/">5. Orquestração (Airflow)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../incremental/">6. Carga incremental</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../dashboard/">7. Dashboard</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Menu de navegação em dispositivo móvel">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Documentos"></a></li>
+      <li class="breadcrumb-item active">3. Data Quality (Silver)</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/thomasjefersonm/Final-ED/edit/main/docs/silver.md">Editar em Final-ED</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="3-data-quality-silver">3. Data Quality → SILVER<a class="headerlink" href="#3-data-quality-silver" title="Permanent link">&para;</a></h1>
+<p>Módulos: <code>airflow/include/pipeline/silver.py</code> e <code>qualidade.py</code> · Tasks: <code>bronze_para_silver</code> e <code>validar_qualidade_silver</code></p>
+<div class="mermaid">flowchart LR
+    B[("bronze&lt;br/&gt;texto bruto")] --&gt; T["bronze_para_silver&lt;br/&gt;limpa, tipa, deduplica"]
+    T --&gt; S[("silver&lt;br/&gt;Delta Lake")]
+    S --&gt; Q{"validar_qualidade_silver"}
+    Q -- "aprovado" --&gt; G["segue para a gold"]
+    Q -- "reprovado" --&gt; X["pipeline para"]</div>
+<blockquote>
+<p><strong>Em poucas palavras:</strong> é a conferência dos boletins. Cada dado é passado a limpo, colocado no formato certo, e as repetições são retiradas. Depois um fiscal confere tudo; se encontrar erro, nada segue adiante.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Condição</th>
+<th>O que significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dado limpo</td>
+<td>Sem espaços sobrando nem marcadores como <code>#NULO#</code></td>
+</tr>
+<tr>
+<td>Dado tipado</td>
+<td>Número é número, data é data</td>
+</tr>
+<tr>
+<td>Sem repetição</td>
+<td>Uma linha por chave, sempre a mais recente</td>
+</tr>
+<tr>
+<td>Dado conferido</td>
+<td>Uma task de qualidade valida tudo antes da gold</td>
+</tr>
+</tbody>
+</table>
+<h2 id="o-que-e-a-camada-silver">O que é a camada silver<a class="headerlink" href="#o-que-e-a-camada-silver" title="Permanent link">&para;</a></h2>
+<p>A silver é a camada de <strong>qualidade de dados</strong>. Ela recebe o texto bruto da bronze e entrega tabelas confiáveis, com os mesmos tipos e as mesmas regras do banco de origem. É a partir dela que a gold é montada.</p>
+<h2 id="regras-de-data-quality-aplicadas">Regras de Data Quality aplicadas<a class="headerlink" href="#regras-de-data-quality-aplicadas" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Regra</th>
+<th>O que faz</th>
+<th>Exemplo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Limpeza de texto</td>
+<td>Remove espaços nas pontas e espaços repetidos</td>
+<td><code>"  JOÃO   SILVA "</code> → <code>"JOÃO SILVA"</code></td>
+</tr>
+<tr>
+<td>Marcadores de vazio</td>
+<td>Converte vazio, <code>#NULO#</code>, <code>#NE#</code>, <code>NULL</code> e <code>NONE</code> em nulo</td>
+<td><code>"#NULO#"</code> → <code>NULL</code></td>
+</tr>
+<tr>
+<td>Padronização</td>
+<td>Siglas em maiúsculas</td>
+<td><code>"sc"</code> → <code>"SC"</code></td>
+</tr>
+<tr>
+<td>Tipagem</td>
+<td>Converte cada coluna para o tipo do contrato</td>
+<td><code>"138"</code> → <code>138</code> (int)</td>
+</tr>
+<tr>
+<td>Booleanos</td>
+<td>Aceita <code>t/f</code>, <code>true/false</code>, <code>1/0</code>, <code>s/n</code>, <code>sim/não</code></td>
+<td><code>"t"</code> → <code>true</code></td>
+</tr>
+<tr>
+<td>Deduplicação</td>
+<td>Mantém uma linha por chave primária, a mais recente</td>
+<td>duas versões da mesma seção → fica a de maior <code>dt_carga</code></td>
+</tr>
+<tr>
+<td>Auditoria</td>
+<td>Mantém <code>nome_arquivo</code> e <code>data_hora_bronze</code>; acrescenta <code>data_hora_silver</code></td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<h2 id="como-funciona">Como funciona<a class="headerlink" href="#como-funciona" title="Permanent link">&para;</a></h2>
+<p>Cada tabela tem um <strong>contrato</strong> com colunas, tipos, chave primária, colunas obrigatórias e chaves únicas, espelhando o DDL da origem:</p>
+<div class="highlight"><pre><span></span><code><span class="s2">"votacao_secao"</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">"colunas"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"id_turno"</span><span class="p">:</span> <span class="s2">"smallint"</span><span class="p">,</span>
+        <span class="s2">"id_secao"</span><span class="p">:</span> <span class="s2">"int"</span><span class="p">,</span>
+        <span class="s2">"sq_candidato"</span><span class="p">:</span> <span class="s2">"bigint"</span><span class="p">,</span>
+        <span class="s2">"qt_votos"</span><span class="p">:</span> <span class="s2">"int"</span><span class="p">,</span>
+        <span class="s2">"dt_carga"</span><span class="p">:</span> <span class="s2">"timestamp"</span><span class="p">,</span>
+    <span class="p">},</span>
+    <span class="s2">"pk"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"id_turno"</span><span class="p">,</span> <span class="s2">"id_secao"</span><span class="p">,</span> <span class="s2">"sq_candidato"</span><span class="p">],</span>
+    <span class="s2">"not_null"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"id_turno"</span><span class="p">,</span> <span class="s2">"id_secao"</span><span class="p">,</span> <span class="s2">"sq_candidato"</span><span class="p">,</span> <span class="s2">"qt_votos"</span><span class="p">,</span> <span class="s2">"dt_carga"</span><span class="p">],</span>
+    <span class="s2">"ordenacao_dedup"</span><span class="p">:</span> <span class="s2">"dt_carga"</span><span class="p">,</span>
+<span class="p">},</span>
+</code></pre></div>
+<p>A limpeza é uma função aplicada a todas as colunas:</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">_limpar_texto</span><span class="p">(</span><span class="n">col</span><span class="p">:</span> <span class="n">Column</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Column</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Remove espaços extras e converte vazios/sentinelas do TSE para NULL."""</span>
+    <span class="n">limpo</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">trim</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">regexp_replace</span><span class="p">(</span><span class="n">col</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="s2">"string"</span><span class="p">),</span> <span class="sa">r</span><span class="s2">"\s+"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">F</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">upper</span><span class="p">(</span><span class="n">limpo</span><span class="p">)</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">_SENTINELAS_NULO</span><span class="p">)),</span> <span class="n">F</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="kc">None</span><span class="p">))</span><span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="n">limpo</span><span class="p">)</span>
+</code></pre></div>
+<p>A deduplicação numera as linhas de cada chave, da mais recente para a mais antiga, e fica com a primeira:</p>
+<div class="highlight"><pre><span></span><code><span class="n">janela</span> <span class="o">=</span> <span class="n">Window</span><span class="o">.</span><span class="n">partitionBy</span><span class="p">(</span><span class="o">*</span><span class="n">spec</span><span class="p">[</span><span class="s2">"pk"</span><span class="p">])</span><span class="o">.</span><span class="n">orderBy</span><span class="p">(</span>
+    <span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"dt_carga"</span><span class="p">)</span><span class="o">.</span><span class="n">desc_nulls_last</span><span class="p">(),</span>
+    <span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"data_hora_bronze"</span><span class="p">)</span><span class="o">.</span><span class="n">desc_nulls_last</span><span class="p">(),</span>
+<span class="p">)</span>
+<span class="n">df_tratado</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">df_tratado</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"_rn"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">row_number</span><span class="p">()</span><span class="o">.</span><span class="n">over</span><span class="p">(</span><span class="n">janela</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"_rn"</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="s2">"_rn"</span><span class="p">)</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>É esse passo que consolida a carga incremental: a bronze guarda todas as versões de uma linha, e a silver fica só com a última.</p>
+<h2 id="validacao-de-qualidade">Validação de qualidade<a class="headerlink" href="#validacao-de-qualidade" title="Permanent link">&para;</a></h2>
+<p>Depois de gravar a silver, a task <code>validar_qualidade_silver</code> confere as 14 tabelas:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Verificação</th>
+<th>Exemplo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>A tabela existe e não está vazia</td>
+<td>–</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Os tipos conferem com o contrato</td>
+<td><code>qt_votos</code> precisa ser <code>int</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Colunas obrigatórias sem nulos</td>
+<td><code>id_turno</code>, <code>id_secao</code>, <code>qt_aptos</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Sem duplicidade em chave primária e chaves únicas</td>
+<td><code>(id_turno, id_secao)</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Regras de negócio</td>
+<td>comparecimento + abstenções = aptos; soma dos votos = comparecimento; nenhuma quantidade negativa</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Integridade referencial (19 relacionamentos)</td>
+<td>toda <code>votacao_secao</code> tem <code>apuracao_secao</code> e <code>candidato</code> correspondentes</td>
+</tr>
+</tbody>
+</table>
+<p>Se qualquer verificação falhar, a task termina com erro listando cada problema, e a gold <strong>não é atualizada</strong>. O dashboard continua mostrando a última carga válida.</p>
+<h2 id="resultado-silvervotacao_secao">Resultado – silver.votacao_secao<a class="headerlink" href="#resultado-silvervotacao_secao" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo na bronze</th>
+<th>Tipo na silver</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id_turno</code></td>
+<td>string</td>
+<td>smallint</td>
+</tr>
+<tr>
+<td><code>id_secao</code></td>
+<td>string</td>
+<td>int</td>
+</tr>
+<tr>
+<td><code>sq_candidato</code></td>
+<td>string</td>
+<td>bigint</td>
+</tr>
+<tr>
+<td><code>qt_votos</code></td>
+<td>string</td>
+<td>int</td>
+</tr>
+<tr>
+<td><code>dt_carga</code></td>
+<td>string</td>
+<td>timestamp</td>
+</tr>
+<tr>
+<td><code>nome_arquivo</code></td>
+<td>string</td>
+<td>string</td>
+</tr>
+<tr>
+<td><code>data_hora_bronze</code></td>
+<td>timestamp</td>
+<td>timestamp</td>
+</tr>
+<tr>
+<td><code>data_hora_silver</code></td>
+<td>–</td>
+<td>timestamp</td>
+</tr>
+</tbody>
+</table>
+<h2 id="resultado-resumo-da-carga-e-da-validacao">Resultado – resumo da carga e da validação<a class="headerlink" href="#resultado-resumo-da-carga-e-da-validacao" title="Permanent link">&para;</a></h2>
+<p>Cada tabela devolve um resumo, visível nos logs e no XCom da task:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="s2">"tabela"</span><span class="p">:</span> <span class="s2">"votacao_secao"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"ok"</span><span class="p">,</span> <span class="s2">"linhas_bronze"</span><span class="p">:</span> <span class="mi">138278</span><span class="p">,</span>
+ <span class="s2">"linhas_silver"</span><span class="p">:</span> <span class="mi">138278</span><span class="p">,</span> <span class="s2">"duplicadas_removidas"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"destino"</span><span class="p">:</span> <span class="s2">"s3a://silver/votacao_secao"</span><span class="p">}</span>
+</code></pre></div>
+<p>Na primeira carga não há duplicadas. Depois de uma carga incremental com 500 linhas corrigidas, por exemplo, <code>linhas_bronze</code> sobe 500 e <code>duplicadas_removidas</code> passa a 500: a silver continua com uma linha por chave.</p>
+<p>A validação devolve o relatório final:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="s2">"tabelas_validadas"</span><span class="p">:</span> <span class="mi">14</span><span class="p">,</span> <span class="s2">"total_linhas"</span><span class="p">:</span> <span class="p">{</span><span class="o">...</span><span class="p">},</span> <span class="s2">"falhas"</span><span class="p">:</span> <span class="p">{},</span> <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"aprovado"</span><span class="p">}</span>
+</code></pre></div>
+<p>As regras da silver e cada verificação de qualidade têm testes de integração em <code>airflow/tests/test_silver_qualidade.py</code>.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Navegação no rodapé">
+        <a href="../bronze/" class="btn btn-neutral float-left" title="2. Ingestão (Bronze)"><span class="icon icon-circle-arrow-left"></span> Anterior</a>
+        <a href="../gold/" class="btn btn-neutral float-right" title="4. Modelagem (Gold)">Seguinte <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Engenharia de Dados · Engenharia de Software · UNISATC</p>
+  </div>
+
+  Construído com <a href="https://www.mkdocs.org/">MkDocs</a> usando um <a href="https://github.com/readthedocs/sphinx_rtd_theme">tema</a> provido por <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versões">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/thomasjefersonm/Final-ED" class="fa fa-code-fork" style="color: #fcfcfc"> Final-ED</a>
+        </span>
+    
+    
+      <span><a href="../bronze/" style="color: #fcfcfc">&laquo; Anterior</a></span>
+    
+    
+      <span><a href="../gold/" style="color: #fcfcfc">Seguinte &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

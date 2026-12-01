@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="pt_BR" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Grupo Final-ED (Engenharia de Software · UNISATC)" /><link rel="canonical" href="https://thomasjefersonm.github.io/Final-ED/gold/" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>4. Modelagem (Gold) - Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../stylesheets/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "4. Modelagem (Gold)";
+        var mkdocs_page_input_path = "gold.md";
+        var mkdocs_page_url = "/Final-ED/gold/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Trabalho Final - Pipeline de dados da Eleição Presidencial 2026
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Buscar documentos" aria-label="Buscar documentos" title="Digite o termo a ser buscado aqui" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Menu de navegação">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Contextualização</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../extracao/">1. Extração (Landing)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../bronze/">2. Ingestão (Bronze)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../silver/">3. Data Quality (Silver)</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">4. Modelagem (Gold)</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#o-que-e-a-camada-gold">O que é a camada gold</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#modelagem-dimensional-ralph-kimball">Modelagem dimensional (Ralph Kimball)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#carga-das-dimensoes-merge-scd2">Carga das dimensões (MERGE / SCD2)</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#carga-da-fato">Carga da fato</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#resultado">Resultado</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#consulta-no-modelo-estrela">Consulta no modelo estrela</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../orquestracao/">5. Orquestração (Airflow)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../incremental/">6. Carga incremental</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../dashboard/">7. Dashboard</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Menu de navegação em dispositivo móvel">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Documentos"></a></li>
+      <li class="breadcrumb-item active">4. Modelagem (Gold)</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/thomasjefersonm/Final-ED/edit/main/docs/gold.md">Editar em Final-ED</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="4-modelagem-dimensional-gold">4. Modelagem dimensional → GOLD<a class="headerlink" href="#4-modelagem-dimensional-gold" title="Permanent link">&para;</a></h1>
+<p>Módulo: <code>airflow/include/pipeline/gold.py</code> · Task: <code>silver_para_gold</code></p>
+<div class="mermaid">flowchart LR
+    S[("silver")] --&gt; D["dimensões&lt;br/&gt;MERGE · SCD tipo 2"]
+    S --&gt; F["fatos&lt;br/&gt;só o que é novo ou mudou"]
+    D -- "chaves substitutas (sk_)" --&gt; F
+    D --&gt; G[("gold&lt;br/&gt;Delta Lake")]
+    F -- "MERGE" --&gt; G</div>
+<blockquote>
+<p><strong>Em poucas palavras:</strong> é o resultado oficial publicado. Os números ficam no centro (os fatos) e, em volta, as fichas que explicam cada número (as dimensões): qual candidato, qual seção, qual turno. Quando uma ficha muda, a antiga é arquivada e não apagada.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Condição</th>
+<th>O que significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Modelo dimensional</td>
+<td>Os dados são organizados em fatos e dimensões (esquema estrela)</td>
+</tr>
+<tr>
+<td>SCD tipo 2 nas dimensões</td>
+<td>Toda mudança cria uma nova versão e preserva a anterior</td>
+</tr>
+<tr>
+<td>Carga incremental nos fatos</td>
+<td>Só entram linhas novas ou corrigidas</td>
+</tr>
+</tbody>
+</table>
+<h2 id="o-que-e-a-camada-gold">O que é a camada gold<a class="headerlink" href="#o-que-e-a-camada-gold" title="Permanent link">&para;</a></h2>
+<p>A gold é a camada de consumo. Ela junta as tabelas normalizadas da silver em um formato pensado para análise: poucas tabelas, fáceis de cruzar e somar. O dashboard lê somente esta camada.</p>
+<h2 id="modelagem-dimensional-ralph-kimball">Modelagem dimensional (Ralph Kimball)<a class="headerlink" href="#modelagem-dimensional-ralph-kimball" title="Permanent link">&para;</a></h2>
+<p>O modelo segue a abordagem de Ralph Kimball, com dois tipos de tabela:</p>
+<ul>
+<li><strong>Fato</strong>: guarda as medidas, os números que serão somados (votos, comparecimento, abstenções).</li>
+<li><strong>Dimensão</strong>: guarda o contexto, por onde os números serão filtrados e agrupados (turno, seção, candidato, partido, cargo).</li>
+</ul>
+<p>Conceitos aplicados:</p>
+<ul>
+<li><strong>Chave substituta</strong> (<code>sk_</code>): identificador próprio da gold. Cada versão de um registro tem a sua.</li>
+<li><strong>SCD tipo 2</strong>: quando um atributo muda, a versão anterior é encerrada e uma nova é inserida.</li>
+<li><strong>Dimensão desnormalizada</strong>: a <code>dim_secao</code> reúne seção, zona, município, UF e local de votação em uma só tabela.</li>
+<li><strong>Grão</strong>: o nível de detalhe de cada fato (uma linha por seção e turno, ou por seção, turno e candidato).</li>
+</ul>
+<div class="highlight"><pre><span></span><code>                 dim_turno                     dim_candidato
+                     │                               │
+   dim_secao ── fato_apuracao_secao      fato_votacao_secao ── dim_partido
+        │                                  │         │
+        └──────────────────────────────────┘     dim_cargo
+                                (dim_turno também liga a fato_votacao_secao)
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Tabela</th>
+<th>Tipo</th>
+<th>Chave de negócio</th>
+<th>Colunas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dim_turno</code></td>
+<td>Dimensão</td>
+<td><code>id_turno</code></td>
+<td><code>nr_turno</code>, <code>dt_pleito</code>, <code>cd_eleicao_tse</code>, <code>cd_pleito</code>, <code>ano_eleicao</code>, <code>nm_tipo_eleicao</code>, <code>ds_eleicao</code>, <code>tp_abrangencia</code></td>
+</tr>
+<tr>
+<td><code>dim_secao</code></td>
+<td>Dimensão</td>
+<td><code>id_secao</code>, <code>id_local_votacao</code></td>
+<td><code>nr_secao</code>, <code>nr_zona</code>, <code>cd_municipio</code>, <code>nm_municipio</code>, <code>sg_uf</code>, <code>nm_uf</code>, <code>nm_regiao</code>, <code>nr_local_votacao</code>, <code>nm_local_votacao</code>, <code>ds_endereco</code></td>
+</tr>
+<tr>
+<td><code>dim_candidato</code></td>
+<td>Dimensão</td>
+<td><code>sq_candidato</code></td>
+<td><code>nr_candidato</code>, <code>nm_candidato</code>, <code>nm_urna_candidato</code>, <code>tp_agremiacao</code>, <code>nm_coligacao</code>, <code>ds_composicao_coligacao</code>, <code>ds_situacao_julgamento</code>, <code>ds_sit_tot_turno</code></td>
+</tr>
+<tr>
+<td><code>dim_partido</code></td>
+<td>Dimensão</td>
+<td><code>nr_partido</code></td>
+<td><code>sg_partido</code>, <code>nm_partido</code>, <code>nm_federacao</code></td>
+</tr>
+<tr>
+<td><code>dim_cargo</code></td>
+<td>Dimensão</td>
+<td><code>cd_cargo</code></td>
+<td><code>ds_cargo</code></td>
+</tr>
+<tr>
+<td><code>fato_apuracao_secao</code></td>
+<td>Fato</td>
+<td><code>id_turno</code>, <code>id_secao</code></td>
+<td><code>sk_turno</code>, <code>sk_secao</code>, <code>qt_aptos</code>, <code>qt_comparecimento</code>, <code>qt_abstencoes</code>, <code>qt_votos_brancos</code>, <code>qt_votos_nulos</code>, <code>qt_votos_validos</code>, <code>dt_carga</code></td>
+</tr>
+<tr>
+<td><code>fato_votacao_secao</code></td>
+<td>Fato</td>
+<td><code>id_turno</code>, <code>id_secao</code>, <code>sq_candidato</code></td>
+<td><code>sk_turno</code>, <code>sk_secao</code>, <code>sk_candidato</code>, <code>sk_partido</code>, <code>sk_cargo</code>, <code>qt_votos</code>, <code>dt_carga</code></td>
+</tr>
+</tbody>
+</table>
+<p>Toda dimensão tem ainda as colunas de controle do SCD tipo 2:</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sk_&lt;nome&gt;</code></td>
+<td>Chave substituta: hash SHA-256 da chave de negócio com o início da vigência</td>
+</tr>
+<tr>
+<td><code>vigencia_inicio</code></td>
+<td>Quando a versão passou a valer</td>
+</tr>
+<tr>
+<td><code>vigencia_fim</code></td>
+<td>Quando deixou de valer (nulo na versão atual)</td>
+</tr>
+<tr>
+<td><code>registro_atual</code></td>
+<td><code>true</code> na versão vigente</td>
+</tr>
+</tbody>
+</table>
+<h2 id="carga-das-dimensoes-merge-scd2">Carga das dimensões (MERGE / SCD2)<a class="headerlink" href="#carga-das-dimensoes-merge-scd2" title="Permanent link">&para;</a></h2>
+<p>A cada execução, os atributos vindos da silver são comparados com a versão atual de cada chave:</p>
+<table>
+<thead>
+<tr>
+<th>Situação</th>
+<th>O que acontece</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chave nova</td>
+<td>Insere a primeira versão</td>
+</tr>
+<tr>
+<td>Atributos iguais</td>
+<td>Nada muda</td>
+</tr>
+<tr>
+<td>Algum atributo mudou</td>
+<td>Encerra a versão anterior e insere uma nova, com outra chave substituta</td>
+</tr>
+</tbody>
+</table>
+<p>Tudo acontece em <strong>um único <code>MERGE</code></strong>. As linhas alteradas entram duas vezes: uma cópia casa com a versão atual e a encerra; a outra não casa com nada e é inserida como nova versão.</p>
+<div class="highlight"><pre><span></span><code><span class="n">novas</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">origem</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"vigencia_inicio"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="n">instante</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"vigencia_fim"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="kc">None</span><span class="p">)</span><span class="o">.</span><span class="n">cast</span><span class="p">(</span><span class="s2">"timestamp"</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"registro_atual"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="kc">True</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="n">sk</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">sha2</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">to_json</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">struct</span><span class="p">(</span><span class="o">*</span><span class="n">chaves</span><span class="p">,</span> <span class="s2">"vigencia_inicio"</span><span class="p">)),</span> <span class="mi">256</span><span class="p">))</span>
+<span class="p">)</span>
+
+<span class="c1"># a segunda cópia das linhas alteradas força a inserção da nova versão</span>
+<span class="n">preparadas</span> <span class="o">=</span> <span class="n">novas</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"_inserir_versao"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="kc">False</span><span class="p">))</span><span class="o">.</span><span class="n">unionByName</span><span class="p">(</span>
+    <span class="n">alteradas</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"_inserir_versao"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">lit</span><span class="p">(</span><span class="kc">True</span><span class="p">))</span>
+<span class="p">)</span>
+
+<span class="p">(</span>
+    <span class="n">delta</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"atual"</span><span class="p">)</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">preparadas</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"nova"</span><span class="p">),</span> <span class="n">correspondencia</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">whenMatchedUpdate</span><span class="p">(</span>
+        <span class="n">condition</span><span class="o">=~</span><span class="n">iguais</span><span class="p">,</span>
+        <span class="nb">set</span><span class="o">=</span><span class="p">{</span><span class="s2">"registro_atual"</span><span class="p">:</span> <span class="s2">"false"</span><span class="p">,</span> <span class="s2">"vigencia_fim"</span><span class="p">:</span> <span class="s2">"nova.vigencia_inicio"</span><span class="p">},</span>
+    <span class="p">)</span>
+    <span class="o">.</span><span class="n">whenNotMatchedInsert</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="p">{</span><span class="n">coluna</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"nova.</span><span class="si">{</span><span class="n">coluna</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">coluna</span> <span class="ow">in</span> <span class="n">novas</span><span class="o">.</span><span class="n">columns</span><span class="p">})</span>
+    <span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="carga-da-fato">Carga da fato<a class="headerlink" href="#carga-da-fato" title="Permanent link">&para;</a></h2>
+<p>Os fatos recebem apenas o que é novo ou foi corrigido:</p>
+<ol>
+<li>A silver é comparada com a gold pela chave de negócio.</li>
+<li>Seguem adiante as linhas que ainda não existem e as que têm alguma medida diferente, desde que a <code>dt_carga</code> seja igual ou mais recente.</li>
+<li>Se nada sobrou, o fato não é tocado.</li>
+<li>As linhas selecionadas recebem as chaves substitutas das versões atuais das dimensões.</li>
+<li>Um <code>MERGE</code> insere as novas e atualiza as corrigidas.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="n">incremento</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">origem</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"nova"</span><span class="p">)</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">atual</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"atual"</span><span class="p">),</span> <span class="nb">list</span><span class="p">(</span><span class="n">chaves</span><span class="p">),</span> <span class="s2">"left"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="sa">f</span><span class="s2">"atual.</span><span class="si">{</span><span class="n">chaves</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> IS NULL OR (</span><span class="si">{</span><span class="n">_condicao_atualizacao</span><span class="p">(</span><span class="n">medidas</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"nova.*"</span><span class="p">)</span>
+<span class="p">)</span>
+
+<span class="p">(</span>
+    <span class="n">delta</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"atual"</span><span class="p">)</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">fato</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"nova"</span><span class="p">),</span> <span class="n">correspondencia</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">whenMatchedUpdate</span><span class="p">(</span><span class="n">condition</span><span class="o">=</span><span class="n">_condicao_atualizacao</span><span class="p">(</span><span class="n">medidas</span><span class="p">),</span> <span class="nb">set</span><span class="o">=</span><span class="p">{</span><span class="o">...</span><span class="p">})</span>
+    <span class="o">.</span><span class="n">whenNotMatchedInsertAll</span><span class="p">()</span>
+    <span class="o">.</span><span class="n">execute</span><span class="p">()</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Antes de gravar, a carga confere se toda linha encontrou as suas dimensões. Se alguma chave substituta ficar nula, a task falha e nada é gravado.</p>
+<h2 id="resultado">Resultado<a class="headerlink" href="#resultado" title="Permanent link">&para;</a></h2>
+<p>O bucket <code>gold</code> fica com sete tabelas Delta. Linhas após a primeira carga:</p>
+<table>
+<thead>
+<tr>
+<th>Tabela</th>
+<th style="text-align: right;">Linhas</th>
+<th>Observação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dim_turno</code></td>
+<td style="text-align: right;">2</td>
+<td>1º e 2º turno</td>
+</tr>
+<tr>
+<td><code>dim_candidato</code></td>
+<td style="text-align: right;">13</td>
+<td>uma versão por candidato</td>
+</tr>
+<tr>
+<td><code>dim_partido</code></td>
+<td style="text-align: right;">30</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>dim_cargo</code></td>
+<td style="text-align: right;">1</td>
+<td>Presidente</td>
+</tr>
+<tr>
+<td><code>dim_secao</code></td>
+<td style="text-align: right;">uma por seção e local de votação</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>fato_apuracao_secao</code></td>
+<td style="text-align: right;">34.652</td>
+<td>uma por seção e turno</td>
+</tr>
+<tr>
+<td><code>fato_votacao_secao</code></td>
+<td style="text-align: right;">138.278</td>
+<td>uma por seção, turno e candidato</td>
+</tr>
+</tbody>
+</table>
+<p><strong>dim_candidato</strong> depois de uma mudança de situação (valores ilustrativos):</p>
+<table>
+<thead>
+<tr>
+<th>sk_candidato</th>
+<th>sq_candidato</th>
+<th>ds_sit_tot_turno</th>
+<th>vigencia_inicio</th>
+<th>vigencia_fim</th>
+<th>registro_atual</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a1f3…</code></td>
+<td>280001</td>
+<td>2º TURNO</td>
+<td>2026-11-28 02:00</td>
+<td>2026-11-29 02:00</td>
+<td>false</td>
+</tr>
+<tr>
+<td><code>9c7e…</code></td>
+<td>280001</td>
+<td>ELEITO</td>
+<td>2026-11-29 02:00</td>
+<td>–</td>
+<td>true</td>
+</tr>
+</tbody>
+</table>
+<p>A carga incremental tem testes de integração em <code>airflow/tests/test_gold_incremental.py</code>: a dimensão preserva o histórico e não cria versão repetida ao reexecutar; o fato seleciona só linhas novas e corrigidas e não duplica.</p>
+<h2 id="consulta-no-modelo-estrela">Consulta no modelo estrela<a class="headerlink" href="#consulta-no-modelo-estrela" title="Permanent link">&para;</a></h2>
+<p>Com o modelo pronto, uma pergunta de negócio vira uma consulta curta. Total de votos por candidato e turno:</p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">nr_turno</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">nm_urna_candidato</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">sg_partido</span><span class="p">,</span><span class="w"> </span><span class="k">SUM</span><span class="p">(</span><span class="n">f</span><span class="p">.</span><span class="n">qt_votos</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">votos</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">fato_votacao_secao</span><span class="w"> </span><span class="n">f</span>
+<span class="k">JOIN</span><span class="w"> </span><span class="n">dim_turno</span><span class="w">     </span><span class="n">t</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">sk_turno</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">.</span><span class="n">sk_turno</span>
+<span class="k">JOIN</span><span class="w"> </span><span class="n">dim_candidato</span><span class="w"> </span><span class="k">c</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">sk_candidato</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">.</span><span class="n">sk_candidato</span>
+<span class="k">JOIN</span><span class="w"> </span><span class="n">dim_partido</span><span class="w">   </span><span class="n">p</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">sk_partido</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">.</span><span class="n">sk_partido</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">nr_turno</span><span class="p">,</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">nm_urna_candidato</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">sg_partido</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">nr_turno</span><span class="p">,</span><span class="w"> </span><span class="n">votos</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
+</code></pre></div>
+<p>A junção é sempre pelas chaves substitutas (<code>sk_</code>). Um fato gravado na vigência da versão 1 de um candidato continua apontando para ela; juntar pela chave de negócio traria as duas versões e duplicaria os votos.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Navegação no rodapé">
+        <a href="../silver/" class="btn btn-neutral float-left" title="3. Data Quality (Silver)"><span class="icon icon-circle-arrow-left"></span> Anterior</a>
+        <a href="../orquestracao/" class="btn btn-neutral float-right" title="5. Orquestração (Airflow)">Seguinte <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Engenharia de Dados · Engenharia de Software · UNISATC</p>
+  </div>
+
+  Construído com <a href="https://www.mkdocs.org/">MkDocs</a> usando um <a href="https://github.com/readthedocs/sphinx_rtd_theme">tema</a> provido por <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versões">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/thomasjefersonm/Final-ED" class="fa fa-code-fork" style="color: #fcfcfc"> Final-ED</a>
+        </span>
+    
+    
+      <span><a href="../silver/" style="color: #fcfcfc">&laquo; Anterior</a></span>
+    
+    
+      <span><a href="../orquestracao/" style="color: #fcfcfc">Seguinte &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

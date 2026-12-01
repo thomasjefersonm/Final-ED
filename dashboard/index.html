@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="pt_BR" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Grupo Final-ED (Engenharia de Software · UNISATC)" /><link rel="canonical" href="https://thomasjefersonm.github.io/Final-ED/dashboard/" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>7. Dashboard - Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../stylesheets/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "7. Dashboard";
+        var mkdocs_page_input_path = "dashboard.md";
+        var mkdocs_page_url = "/Final-ED/dashboard/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Trabalho Final - Pipeline de dados da Eleição Presidencial 2026
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Buscar documentos" aria-label="Buscar documentos" title="Digite o termo a ser buscado aqui" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Menu de navegação">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Contextualização</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../extracao/">1. Extração (Landing)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../bronze/">2. Ingestão (Bronze)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../silver/">3. Data Quality (Silver)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../gold/">4. Modelagem (Gold)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../orquestracao/">5. Orquestração (Airflow)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../incremental/">6. Carga incremental</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">7. Dashboard</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#o-que-e-o-dashboard">O que é o dashboard</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#como-funciona">Como funciona</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#os-4-kpis">Os 4 KPIs</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#as-2-metricas">As 2 métricas</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#resultado">Resultado</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#validacao-dos-numeros">Validação dos números</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Menu de navegação em dispositivo móvel">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Documentos"></a></li>
+      <li class="breadcrumb-item active">7. Dashboard</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/thomasjefersonm/Final-ED/edit/main/docs/dashboard.md">Editar em Final-ED</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="7-dashboard">7. Dashboard<a class="headerlink" href="#7-dashboard" title="Permanent link">&para;</a></h1>
+<p>Aplicação: <code>dashboard/app.py</code> · Container: <code>final-ed-dashboard</code></p>
+<div class="mermaid">flowchart LR
+    G[("gold&lt;br/&gt;Delta Lake no MinIO")] -- "deltalake (sem Spark)" --&gt; P["pandas&lt;br/&gt;indicadores.py"]
+    P --&gt; D["Streamlit&lt;br/&gt;4 KPIs + 2 métricas"]</div>
+<blockquote>
+<p><strong>Em poucas palavras:</strong> é o painel do resultado. Em uma única tela, quem não é técnico vê quantos eleitores votaram, quantos faltaram e quem recebeu mais votos, escolhendo o turno com um clique.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Condição</th>
+<th>O que significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One Page View</td>
+<td>Todos os indicadores cabem em uma única página</td>
+</tr>
+<tr>
+<td>4 KPIs e 2 métricas</td>
+<td>Quatro números de destaque e dois gráficos</td>
+</tr>
+<tr>
+<td>Lê a camada gold</td>
+<td>Os dados vêm direto das tabelas Delta, sem banco intermediário</td>
+</tr>
+</tbody>
+</table>
+<h2 id="o-que-e-o-dashboard">O que é o dashboard<a class="headerlink" href="#o-que-e-o-dashboard" title="Permanent link">&para;</a></h2>
+<p>É a ponta final do pipeline: uma página feita em <strong>Streamlit</strong> que mostra os indicadores da eleição. Todos são apresentados <strong>por turno</strong>, porque somar os dois turnos contaria os mesmos eleitores duas vezes.</p>
+<h2 id="como-funciona">Como funciona<a class="headerlink" href="#como-funciona" title="Permanent link">&para;</a></h2>
+<ol>
+<li>O módulo <code>gold.py</code> abre cada tabela Delta do bucket <code>gold</code> com a biblioteca <code>deltalake</code> e a entrega como DataFrame do pandas.</li>
+<li>O módulo <code>indicadores.py</code> calcula os KPIs e as métricas, ligando fatos e dimensões pelas chaves substitutas (<code>sk_</code>).</li>
+<li>O <code>app.py</code> monta a página. Os dados ficam em cache por 10 minutos.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">carregar</span><span class="p">(</span><span class="n">tabela</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Carrega uma tabela da Gold como DataFrame do pandas."""</span>
+    <span class="n">bucket</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">"MINIO_GOLD_BUCKET"</span><span class="p">,</span> <span class="s2">"gold"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">DeltaTable</span><span class="p">(</span><span class="sa">f</span><span class="s2">"s3://</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">tabela</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">storage_options</span><span class="o">=</span><span class="n">_opcoes_s3</span><span class="p">())</span><span class="o">.</span><span class="n">to_pandas</span><span class="p">()</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">kpis</span><span class="p">(</span><span class="n">apuracao</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="n">dim_turno</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="n">turno</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""KPIs 1 a 4 de um turno, a partir da fato_apuracao_secao."""</span>
+    <span class="n">df</span> <span class="o">=</span> <span class="n">_no_turno</span><span class="p">(</span><span class="n">apuracao</span><span class="p">,</span> <span class="n">dim_turno</span><span class="p">,</span> <span class="n">turno</span><span class="p">)</span>
+    <span class="n">aptos</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"qt_aptos"</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+    <span class="n">comparecimento</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"qt_comparecimento"</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+    <span class="o">...</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"aptos"</span><span class="p">:</span> <span class="n">aptos</span><span class="p">,</span>
+        <span class="s2">"comparecimento_pct"</span><span class="p">:</span> <span class="n">_percentual</span><span class="p">(</span><span class="n">comparecimento</span><span class="p">,</span> <span class="n">aptos</span><span class="p">),</span>
+        <span class="s2">"abstencao_pct"</span><span class="p">:</span> <span class="n">_percentual</span><span class="p">(</span><span class="n">abstencoes</span><span class="p">,</span> <span class="n">aptos</span><span class="p">),</span>
+        <span class="s2">"brancos_nulos_pct"</span><span class="p">:</span> <span class="n">_percentual</span><span class="p">(</span><span class="n">brancos</span> <span class="o">+</span> <span class="n">nulos</span><span class="p">,</span> <span class="n">comparecimento</span><span class="p">),</span>
+    <span class="p">}</span>
+</code></pre></div>
+<p>Tabelas lidas: <code>dim_turno</code>, <code>dim_secao</code>, <code>dim_candidato</code>, <code>dim_partido</code>, <code>fato_apuracao_secao</code> e <code>fato_votacao_secao</code>.</p>
+<h2 id="os-4-kpis">Os 4 KPIs<a class="headerlink" href="#os-4-kpis" title="Permanent link">&para;</a></h2>
+<p>Fonte: <code>fato_apuracao_secao</code>, ligada à <code>dim_turno</code> por <code>sk_turno</code>.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>KPI</th>
+<th>Fórmula</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Eleitores aptos</td>
+<td>Σ <code>qt_aptos</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Comparecimento (%)</td>
+<td>Σ <code>qt_comparecimento</code> ÷ Σ <code>qt_aptos</code> × 100</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Abstenção (%)</td>
+<td>Σ <code>qt_abstencoes</code> ÷ Σ <code>qt_aptos</code> × 100</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Votos brancos e nulos (%)</td>
+<td>(Σ <code>qt_votos_brancos</code> + Σ <code>qt_votos_nulos</code>) ÷ Σ <code>qt_comparecimento</code> × 100</td>
+</tr>
+</tbody>
+</table>
+<h2 id="as-2-metricas">As 2 métricas<a class="headerlink" href="#as-2-metricas" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Métrica</th>
+<th>Fórmula</th>
+<th>Fontes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Votos por candidato (com partido)</td>
+<td>Σ <code>qt_votos</code> por <code>nm_urna_candidato</code> e <code>sg_partido</code>, em ordem decrescente</td>
+<td><code>fato_votacao_secao</code>, <code>dim_turno</code>, <code>dim_candidato</code>, <code>dim_partido</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Votos válidos por município</td>
+<td>Σ <code>qt_votos_validos</code> por <code>nm_municipio</code>, em ordem decrescente</td>
+<td><code>fato_apuracao_secao</code>, <code>dim_turno</code>, <code>dim_secao</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="resultado">Resultado<a class="headerlink" href="#resultado" title="Permanent link">&para;</a></h2>
+<p><strong>1º turno</strong></p>
+<p><img alt="Dashboard no 1º turno: 4 KPIs, votos por candidato e votos válidos por município" src="../img/dashboard_1_turno.jpeg" /></p>
+<p><strong>2º turno</strong></p>
+<p><img alt="Dashboard no 2º turno: 4 KPIs, votos por candidato e votos válidos por município" src="../img/dashboard_2_turno.jpeg" /></p>
+<p>Valores dos KPIs nas duas telas:</p>
+<table>
+<thead>
+<tr>
+<th>KPI</th>
+<th style="text-align: right;">1º turno</th>
+<th style="text-align: right;">2º turno</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Eleitores aptos</td>
+<td style="text-align: right;">5.734.651</td>
+<td style="text-align: right;">5.734.687</td>
+</tr>
+<tr>
+<td>Comparecimento</td>
+<td style="text-align: right;">81,05%</td>
+<td style="text-align: right;">83,04%</td>
+</tr>
+<tr>
+<td>Abstenção</td>
+<td style="text-align: right;">18,95%</td>
+<td style="text-align: right;">16,96%</td>
+</tr>
+<tr>
+<td>Votos brancos e nulos</td>
+<td style="text-align: right;">3,16%</td>
+<td style="text-align: right;">2,60%</td>
+</tr>
+</tbody>
+</table>
+<p>O dashboard fica em <code>http://localhost:8501</code> e sobe com:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>dashboard<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--build<span class="w"> </span>dashboard
+</code></pre></div>
+<h2 id="validacao-dos-numeros">Validação dos números<a class="headerlink" href="#validacao-dos-numeros" title="Permanent link">&para;</a></h2>
+<p>Os números do dashboard foram conferidos contra um cálculo independente: o script <code>dashboard/tests/validar_contra_gold.py</code> lê a mesma gold com <strong>Spark SQL</strong> e compara com as funções do dashboard, turno a turno.</p>
+<table>
+<thead>
+<tr>
+<th>Conferência</th>
+<th>1º turno</th>
+<th>2º turno</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4 KPIs iguais nos dois cálculos</td>
+<td>aprovado</td>
+<td>aprovado</td>
+</tr>
+<tr>
+<td>Votos por candidato</td>
+<td>13 candidatos</td>
+<td>2 candidatos</td>
+</tr>
+<tr>
+<td>Votos válidos por município</td>
+<td>295 municípios</td>
+<td>295 municípios</td>
+</tr>
+<tr>
+<td>Soma dos candidatos = votos válidos</td>
+<td>4.501.081</td>
+<td>4.638.385</td>
+</tr>
+<tr>
+<td>Comparecimento + abstenções = aptos</td>
+<td>diferença zero</td>
+<td>diferença zero</td>
+</tr>
+</tbody>
+</table>
+<p>A validação encontrou uma divergência, já corrigida: um candidato do 1º turno (PRTB, 184 votos) tem <code>nm_urna_candidato</code> nulo, e o agrupamento do pandas descartava esses votos. Agora eles aparecem como <code>(SEM NOME DE URNA)</code>.</p>
+<p>Os cálculos também têm testes em <code>dashboard/tests/test_indicadores.py</code>, incluindo o caso em que uma dimensão tem versão antiga (SCD tipo 2) sem duplicar votos.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Navegação no rodapé">
+        <a href="../incremental/" class="btn btn-neutral float-left" title="6. Carga incremental"><span class="icon icon-circle-arrow-left"></span> Anterior</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Engenharia de Dados · Engenharia de Software · UNISATC</p>
+  </div>
+
+  Construído com <a href="https://www.mkdocs.org/">MkDocs</a> usando um <a href="https://github.com/readthedocs/sphinx_rtd_theme">tema</a> provido por <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versões">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/thomasjefersonm/Final-ED" class="fa fa-code-fork" style="color: #fcfcfc"> Final-ED</a>
+        </span>
+    
+    
+      <span><a href="../incremental/" style="color: #fcfcfc">&laquo; Anterior</a></span>
+    
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

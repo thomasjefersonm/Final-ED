@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="pt_BR" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Grupo Final-ED (Engenharia de Software · UNISATC)" /><link rel="canonical" href="https://thomasjefersonm.github.io/Final-ED/orquestracao/" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>5. Orquestração (Airflow) - Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../stylesheets/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "5. Orquestra\u00e7\u00e3o (Airflow)";
+        var mkdocs_page_input_path = "orquestracao.md";
+        var mkdocs_page_url = "/Final-ED/orquestracao/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Trabalho Final - Pipeline de dados da Eleição Presidencial 2026
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Buscar documentos" aria-label="Buscar documentos" title="Digite o termo a ser buscado aqui" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Menu de navegação">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Contextualização</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../extracao/">1. Extração (Landing)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../bronze/">2. Ingestão (Bronze)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../silver/">3. Data Quality (Silver)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../gold/">4. Modelagem (Gold)</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">5. Orquestração (Airflow)</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#o-que-e-uma-dag">O que é uma DAG</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#a-dag-pipeline_eleicao_2026">A DAG pipeline_eleicao_2026</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#spark-dentro-do-airflow">Spark dentro do Airflow</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#monitoramento">Monitoramento</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#execucao">Execução</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#resultado-no-data-lake">Resultado no Data Lake</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../incremental/">6. Carga incremental</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../dashboard/">7. Dashboard</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Menu de navegação em dispositivo móvel">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Documentos"></a></li>
+      <li class="breadcrumb-item active">5. Orquestração (Airflow)</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/thomasjefersonm/Final-ED/edit/main/docs/orquestracao.md">Editar em Final-ED</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="5-orquestracao-airflow">5. Orquestração (Airflow)<a class="headerlink" href="#5-orquestracao-airflow" title="Permanent link">&para;</a></h1>
+<p>DAG: <code>airflow/dags/pipeline_eleicao_2026.py</code></p>
+<div class="mermaid">flowchart LR
+    A[listar_tabelas] --&gt; B["extracao_landing&lt;br/&gt;(1 task por tabela)"]
+    B --&gt; C[landing_para_bronze]
+    C --&gt; D[bronze_para_silver]
+    D --&gt; E[validar_qualidade_silver]
+    E --&gt; F[silver_para_gold]</div>
+<blockquote>
+<p><strong>Em poucas palavras:</strong> é o maestro. Ele não toca nenhum instrumento, mas diz a cada etapa a hora de começar, espera a anterior terminar e avisa quando algo desafina. Todo dia, às 02h, ele rege o pipeline inteiro sozinho.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Condição</th>
+<th>O que significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ferramenta de orquestração</td>
+<td>As etapas são executadas pelo Apache Airflow, sem cron nem Agendador do Windows</td>
+</tr>
+<tr>
+<td>Agendamento</td>
+<td>A DAG roda sozinha todo dia às 02h</td>
+</tr>
+<tr>
+<td>Dependência entre etapas</td>
+<td>Uma etapa só começa quando a anterior terminou com sucesso</td>
+</tr>
+</tbody>
+</table>
+<h2 id="o-que-e-uma-dag">O que é uma DAG<a class="headerlink" href="#o-que-e-uma-dag" title="Permanent link">&para;</a></h2>
+<p>No Airflow, uma DAG é o roteiro de um processo: quais tarefas existem e em que ordem rodam. Cada tarefa (task) é uma etapa do pipeline. O Airflow agenda, executa, repete em caso de falha e guarda o histórico e os logs de cada execução.</p>
+<h2 id="a-dag-pipeline_eleicao_2026">A DAG pipeline_eleicao_2026<a class="headerlink" href="#a-dag-pipeline_eleicao_2026" title="Permanent link">&para;</a></h2>
+<p>Todas as etapas do pipeline estão em uma única DAG:</p>
+<div class="highlight"><pre><span></span><code>listar_tabelas → extracao_landing → landing_para_bronze → bronze_para_silver → validar_qualidade_silver → silver_para_gold
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Tarefa</th>
+<th>Módulo</th>
+<th>Etapa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>listar_tabelas</code></td>
+<td><code>extracao.py</code></td>
+<td>Lista as tabelas da origem</td>
+</tr>
+<tr>
+<td><code>extracao_landing</code></td>
+<td><code>extracao.py</code></td>
+<td><a href="../extracao/">1. Extração (Landing)</a></td>
+</tr>
+<tr>
+<td><code>landing_para_bronze</code></td>
+<td><code>bronze.py</code></td>
+<td><a href="../bronze/">2. Ingestão (Bronze)</a></td>
+</tr>
+<tr>
+<td><code>bronze_para_silver</code></td>
+<td><code>silver.py</code></td>
+<td><a href="../silver/">3. Data Quality (Silver)</a></td>
+</tr>
+<tr>
+<td><code>validar_qualidade_silver</code></td>
+<td><code>qualidade.py</code></td>
+<td><a href="../silver/">3. Data Quality (Silver)</a></td>
+</tr>
+<tr>
+<td><code>silver_para_gold</code></td>
+<td><code>gold.py</code></td>
+<td><a href="../gold/">4. Modelagem (Gold)</a></td>
+</tr>
+</tbody>
+</table>
+<p>A <code>extracao_landing</code> é uma <strong>task mapeada</strong>: o Airflow cria uma instância para cada tabela devolvida por <code>listar_tabelas</code>, e até 4 rodam em paralelo.</p>
+<div class="highlight"><pre><span></span><code><span class="nd">@dag</span><span class="p">(</span>
+    <span class="n">dag_id</span><span class="o">=</span><span class="s2">"pipeline_eleicao_2026"</span><span class="p">,</span>
+    <span class="n">schedule</span><span class="o">=</span><span class="s2">"0 2 * * *"</span><span class="p">,</span>  <span class="c1"># todo dia às 02:00 (horário de Brasília)</span>
+    <span class="n">start_date</span><span class="o">=</span><span class="n">pendulum</span><span class="o">.</span><span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">tz</span><span class="o">=</span><span class="s2">"America/Sao_Paulo"</span><span class="p">),</span>
+    <span class="n">catchup</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">max_active_runs</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">dagrun_timeout</span><span class="o">=</span><span class="n">pendulum</span><span class="o">.</span><span class="n">duration</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">2</span><span class="p">),</span>
+    <span class="n">default_args</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">"retries"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
+        <span class="s2">"retry_delay"</span><span class="p">:</span> <span class="n">pendulum</span><span class="o">.</span><span class="n">duration</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+        <span class="s2">"execution_timeout"</span><span class="p">:</span> <span class="n">pendulum</span><span class="o">.</span><span class="n">duration</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="mi">45</span><span class="p">),</span>
+    <span class="p">},</span>
+<span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">pipeline_eleicao_2026</span><span class="p">():</span>
+    <span class="o">...</span>
+    <span class="p">(</span>
+        <span class="n">extracao_landing</span><span class="o">.</span><span class="n">expand</span><span class="p">(</span><span class="n">item</span><span class="o">=</span><span class="n">listar_tabelas</span><span class="p">())</span>
+        <span class="o">&gt;&gt;</span> <span class="n">landing_para_bronze</span><span class="p">()</span>
+        <span class="o">&gt;&gt;</span> <span class="n">bronze_para_silver</span><span class="p">()</span>
+        <span class="o">&gt;&gt;</span> <span class="n">validar_qualidade_silver</span><span class="p">()</span>
+        <span class="o">&gt;&gt;</span> <span class="n">silver_para_gold</span><span class="p">()</span>
+    <span class="p">)</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parâmetro</th>
+<th>Valor</th>
+<th>Efeito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schedule</code></td>
+<td><code>0 2 * * *</code></td>
+<td>Execução diária às 02h</td>
+</tr>
+<tr>
+<td><code>catchup</code></td>
+<td><code>False</code></td>
+<td>Não executa datas passadas ao ativar a DAG</td>
+</tr>
+<tr>
+<td><code>max_active_runs</code></td>
+<td>1</td>
+<td>Nunca há duas cargas ao mesmo tempo</td>
+</tr>
+<tr>
+<td><code>dagrun_timeout</code></td>
+<td>2 horas</td>
+<td>Tempo máximo da execução completa</td>
+</tr>
+<tr>
+<td><code>execution_timeout</code></td>
+<td>45 minutos</td>
+<td>Tempo máximo de cada task</td>
+</tr>
+<tr>
+<td><code>retries</code></td>
+<td>2, com 1 minuto de intervalo</td>
+<td>Repete sozinho em caso de falha passageira</td>
+</tr>
+</tbody>
+</table>
+<h2 id="spark-dentro-do-airflow">Spark dentro do Airflow<a class="headerlink" href="#spark-dentro-do-airflow" title="Permanent link">&para;</a></h2>
+<p>O Airflow roda pelo <strong>Astro CLI</strong>, em containers Docker. A imagem base usa Python 3.14, que não é compatível com o PySpark 3.5. Por isso a imagem do projeto (<code>airflow/Dockerfile</code>) traz um segundo ambiente: <strong>Java 17</strong> e um <strong>Python 3.11</strong> com PySpark 3.5.3 e Delta Lake 3.2.1.</p>
+<p>As tasks usam <code>@task.external_python</code>: o Airflow orquestra, e o código roda nesse Python 3.11. A sessão do Spark já nasce apontada para o MinIO:</p>
+<div class="highlight"><pre><span></span><code><span class="n">SparkSession</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">appName</span><span class="p">(</span><span class="n">nome_app</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">master</span><span class="p">(</span><span class="sa">f</span><span class="s2">"local[</span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s1">'SPARK_CORES'</span><span class="p">,</span><span class="w"> </span><span class="s1">'2'</span><span class="p">)</span><span class="si">}</span><span class="s2">]"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">"spark.jars.packages"</span><span class="p">,</span> <span class="s2">"io.delta:delta-spark_2.12:3.2.1,org.apache.hadoop:hadoop-aws:3.3.4"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">"spark.sql.extensions"</span><span class="p">,</span> <span class="s2">"io.delta.sql.DeltaSparkSessionExtension"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">"spark.sql.catalog.spark_catalog"</span><span class="p">,</span> <span class="s2">"org.apache.spark.sql.delta.catalog.DeltaCatalog"</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">"spark.hadoop.fs.s3a.endpoint"</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"MINIO_ENDPOINT"</span><span class="p">])</span>
+    <span class="o">.</span><span class="n">config</span><span class="p">(</span><span class="s2">"spark.hadoop.fs.s3a.path.style.access"</span><span class="p">,</span> <span class="s2">"true"</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="monitoramento">Monitoramento<a class="headerlink" href="#monitoramento" title="Permanent link">&para;</a></h2>
+<p>O módulo <code>monitoramento.py</code> registra o fim de cada task e de cada execução, com sucesso ou falha. Cada evento vira uma linha de log, fácil de localizar pelo marcador <code>[MONITORAMENTO]</code>:</p>
+<div class="highlight"><pre><span></span><code>[MONITORAMENTO] {"evento": "task_falha", "dag_id": "pipeline_eleicao_2026",
+ "task_id": "bronze_para_silver", "tentativa": 1, "duracao_seg": 12.5,
+ "estado": "failed", "erro_tipo": "ValueError", "erro_mensagem": "..."}
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Evento</th>
+<th>Quando acontece</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>task_sucesso</code> / <code>task_falha</code></td>
+<td>Ao fim de cada task, com duração, tentativa e, na falha, o erro</td>
+</tr>
+<tr>
+<td><code>dag_sucesso</code> / <code>dag_falha</code></td>
+<td>Ao fim da execução completa</td>
+</tr>
+</tbody>
+</table>
+<h2 id="execucao">Execução<a class="headerlink" href="#execucao" title="Permanent link">&para;</a></h2>
+<p>Para rodar fora do horário agendado, basta abrir o Airflow (<code>http://localhost:8080</code>), ativar a DAG <code>pipeline_eleicao_2026</code> e clicar em <strong>Trigger</strong>. Na visão <strong>Grid</strong>, cada instância de <code>extracao_landing</code> aparece com o nome da tabela.</p>
+<p>Além dos logs, cada task devolve um resumo da carga, visível na aba <strong>XCom</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Tarefa</th>
+<th>Resumo devolvido</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>extracao_landing</code></td>
+<td>tabela, tipo (completa ou incremental), linhas, arquivo gerado e checkpoint anterior</td>
+</tr>
+<tr>
+<td><code>landing_para_bronze</code></td>
+<td>tabela, modo (append ou overwrite), arquivos e linhas carregadas</td>
+</tr>
+<tr>
+<td><code>bronze_para_silver</code></td>
+<td>linhas na bronze, linhas na silver e duplicadas removidas</td>
+</tr>
+<tr>
+<td><code>validar_qualidade_silver</code></td>
+<td>tabelas validadas, total de linhas, falhas e status</td>
+</tr>
+<tr>
+<td><code>silver_para_gold</code></td>
+<td>caminho das tabelas publicadas na gold</td>
+</tr>
+</tbody>
+</table>
+<h2 id="resultado-no-data-lake">Resultado no Data Lake<a class="headerlink" href="#resultado-no-data-lake" title="Permanent link">&para;</a></h2>
+<p>Ao fim de uma execução, o MinIO (console em <code>http://localhost:9021</code>) fica assim:</p>
+<table>
+<thead>
+<tr>
+<th>Bucket</th>
+<th>Conteúdo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>landing</code></td>
+<td>14 pastas com os CSVs de cada carga e a pasta <code>_checkpoint</code></td>
+</tr>
+<tr>
+<td><code>bronze</code></td>
+<td>14 tabelas Delta</td>
+</tr>
+<tr>
+<td><code>silver</code></td>
+<td>14 tabelas Delta</td>
+</tr>
+<tr>
+<td><code>gold</code></td>
+<td>7 tabelas Delta: 5 dimensões e 2 fatos</td>
+</tr>
+</tbody>
+</table>
+<p>O teste <code>airflow/tests/test_pipeline_ponta_a_ponta.py</code> confere esse resultado depois de uma execução real: bronze com as mesmas linhas da origem, silver nunca maior que a bronze, dimensões com uma única versão atual por chave e fatos sem duplicidade.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Navegação no rodapé">
+        <a href="../gold/" class="btn btn-neutral float-left" title="4. Modelagem (Gold)"><span class="icon icon-circle-arrow-left"></span> Anterior</a>
+        <a href="../incremental/" class="btn btn-neutral float-right" title="6. Carga incremental">Seguinte <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Engenharia de Dados · Engenharia de Software · UNISATC</p>
+  </div>
+
+  Construído com <a href="https://www.mkdocs.org/">MkDocs</a> usando um <a href="https://github.com/readthedocs/sphinx_rtd_theme">tema</a> provido por <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versões">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/thomasjefersonm/Final-ED" class="fa fa-code-fork" style="color: #fcfcfc"> Final-ED</a>
+        </span>
+    
+    
+      <span><a href="../gold/" style="color: #fcfcfc">&laquo; Anterior</a></span>
+    
+    
+      <span><a href="../incremental/" style="color: #fcfcfc">Seguinte &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

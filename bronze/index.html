@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="pt_BR" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Grupo Final-ED (Engenharia de Software · UNISATC)" /><link rel="canonical" href="https://thomasjefersonm.github.io/Final-ED/bronze/" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>2. Ingestão (Bronze) - Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../stylesheets/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "2. Ingest\u00e3o (Bronze)";
+        var mkdocs_page_input_path = "bronze.md";
+        var mkdocs_page_url = "/Final-ED/bronze/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Trabalho Final - Pipeline de dados da Eleição Presidencial 2026
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Buscar documentos" aria-label="Buscar documentos" title="Digite o termo a ser buscado aqui" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Menu de navegação">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Contextualização</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../extracao/">1. Extração (Landing)</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">2. Ingestão (Bronze)</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#o-que-e-a-camada-bronze">O que é a camada bronze</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#como-funciona">Como funciona</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#resultado">Resultado</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../silver/">3. Data Quality (Silver)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../gold/">4. Modelagem (Gold)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../orquestracao/">5. Orquestração (Airflow)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../incremental/">6. Carga incremental</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../dashboard/">7. Dashboard</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Menu de navegação em dispositivo móvel">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Documentos"></a></li>
+      <li class="breadcrumb-item active">2. Ingestão (Bronze)</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/thomasjefersonm/Final-ED/edit/main/docs/bronze.md">Editar em Final-ED</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="2-ingestao-bronze">2. Ingestão → BRONZE<a class="headerlink" href="#2-ingestao-bronze" title="Permanent link">&para;</a></h1>
+<p>Módulo: <code>airflow/include/pipeline/bronze.py</code> · Task: <code>landing_para_bronze</code></p>
+<div class="mermaid">flowchart LR
+    L[("landing&lt;br/&gt;CSV")] -- "Spark lê os CSVs novos" --&gt; T["landing_para_bronze"]
+    T -- "append ou overwrite" --&gt; B[("bronze&lt;br/&gt;Delta Lake")]
+    B -. "nome_arquivo: o que já foi carregado" .-&gt; T</div>
+<blockquote>
+<p><strong>Em poucas palavras:</strong> é o livro de registro. Tudo o que chegou é anotado do jeito que veio, com a indicação de qual arquivo trouxe cada linha e quando. Nada é corrigido ainda.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Condição</th>
+<th>O que significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Formato Delta Lake</td>
+<td>Os CSVs viram tabelas com histórico e transações</td>
+</tr>
+<tr>
+<td>Dado bruto</td>
+<td>Todas as colunas entram como texto, sem conversão</td>
+</tr>
+<tr>
+<td>Colunas de auditoria</td>
+<td>Cada linha sabe de qual arquivo veio e quando foi carregada</td>
+</tr>
+</tbody>
+</table>
+<h2 id="o-que-e-a-camada-bronze">O que é a camada bronze<a class="headerlink" href="#o-que-e-a-camada-bronze" title="Permanent link">&para;</a></h2>
+<p>A bronze guarda os mesmos dados da landing, agora em <strong>Delta Lake</strong>. O conteúdo não muda: a tipagem e a limpeza ficam para a silver. O ganho está no formato, que permite consultar, acrescentar e sobrescrever com segurança, e mantém o histórico das cargas.</p>
+<h2 id="como-funciona">Como funciona<a class="headerlink" href="#como-funciona" title="Permanent link">&para;</a></h2>
+<ol>
+<li>A task lista os arquivos CSV de cada tabela na landing, em ordem cronológica (o carimbo no nome garante a ordem).</li>
+<li>Consulta na própria tabela Delta quais arquivos já foram carregados (coluna <code>nome_arquivo</code>).</li>
+<li>Decide o modo de gravação:<ul>
+<li>tabelas incrementais: cada CSV novo é <strong>acrescentado</strong> (<code>append</code>);</li>
+<li>tabelas de cadastro: a tabela é <strong>substituída</strong> pelo CSV mais recente (<code>overwrite</code>).</li>
+</ul>
+</li>
+<li>Lê os CSVs com o Spark, acrescenta as colunas de auditoria e grava em Delta.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="n">df</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">spark</span><span class="o">.</span><span class="n">read</span><span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">"header"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">"inferSchema"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>  <span class="c1"># bronze guarda o dado bruto, como texto</span>
+    <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">"multiLine"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">"escape"</span><span class="p">,</span> <span class="s1">'"'</span><span class="p">)</span>
+    <span class="o">.</span><span class="n">csv</span><span class="p">([</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">landing</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">a</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">novos</span><span class="p">])</span>
+    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"nome_arquivo"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">element_at</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">input_file_name</span><span class="p">(),</span> <span class="s2">"/"</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"data_hora_bronze"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">current_timestamp</span><span class="p">())</span>
+<span class="p">)</span>
+<span class="n">df</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">"delta"</span><span class="p">)</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="n">modo</span><span class="p">)</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">destino</span><span class="p">)</span>
+</code></pre></div>
+<p>Se não há arquivo novo, a tabela não é tocada. Rodar a task duas vezes seguidas não duplica nenhuma linha.</p>
+<h2 id="resultado">Resultado<a class="headerlink" href="#resultado" title="Permanent link">&para;</a></h2>
+<p>O bucket <code>bronze</code> fica com uma tabela Delta por tabela da origem (<code>s3a://bronze/&lt;tabela&gt;</code>). Na primeira carga, cada uma tem o mesmo número de linhas da origem, o que é conferido pelo teste ponta a ponta.</p>
+<table>
+<thead>
+<tr>
+<th>Tabela</th>
+<th style="text-align: right;">Linhas</th>
+<th>Modo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>votacao_secao</code></td>
+<td style="text-align: right;">138.278</td>
+<td>append</td>
+</tr>
+<tr>
+<td><code>totalizacao_candidato</code></td>
+<td style="text-align: right;">46.300</td>
+<td>overwrite</td>
+</tr>
+<tr>
+<td><code>apuracao_secao</code></td>
+<td style="text-align: right;">34.652</td>
+<td>append</td>
+</tr>
+<tr>
+<td><code>secao</code></td>
+<td style="text-align: right;">17.326</td>
+<td>overwrite</td>
+</tr>
+<tr>
+<td><code>totalizacao</code></td>
+<td style="text-align: right;">8.685</td>
+<td>append</td>
+</tr>
+<tr>
+<td><code>local_votacao</code></td>
+<td style="text-align: right;">3.452</td>
+<td>overwrite</td>
+</tr>
+<tr>
+<td>demais (8 tabelas de cadastro)</td>
+<td style="text-align: right;">443</td>
+<td>overwrite</td>
+</tr>
+</tbody>
+</table>
+<p>Estrutura da <code>bronze.votacao_secao</code> (todas as colunas da origem como texto, mais a auditoria):</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Tipo</th>
+<th>Origem</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id_turno</code></td>
+<td>string</td>
+<td>CSV</td>
+</tr>
+<tr>
+<td><code>id_secao</code></td>
+<td>string</td>
+<td>CSV</td>
+</tr>
+<tr>
+<td><code>sq_candidato</code></td>
+<td>string</td>
+<td>CSV</td>
+</tr>
+<tr>
+<td><code>qt_votos</code></td>
+<td>string</td>
+<td>CSV</td>
+</tr>
+<tr>
+<td><code>dt_carga</code></td>
+<td>string</td>
+<td>CSV</td>
+</tr>
+<tr>
+<td><code>nome_arquivo</code></td>
+<td>string</td>
+<td>auditoria: CSV que trouxe a linha</td>
+</tr>
+<tr>
+<td><code>data_hora_bronze</code></td>
+<td>timestamp</td>
+<td>auditoria: momento da carga</td>
+</tr>
+</tbody>
+</table>
+<p>Nas tabelas incrementais, uma linha corrigida na origem aparece <strong>duas vezes</strong> na bronze: a versão antiga e a nova, em arquivos diferentes. Isso é esperado; quem escolhe a versão válida é a silver.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Navegação no rodapé">
+        <a href="../extracao/" class="btn btn-neutral float-left" title="1. Extração (Landing)"><span class="icon icon-circle-arrow-left"></span> Anterior</a>
+        <a href="../silver/" class="btn btn-neutral float-right" title="3. Data Quality (Silver)">Seguinte <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Engenharia de Dados · Engenharia de Software · UNISATC</p>
+  </div>
+
+  Construído com <a href="https://www.mkdocs.org/">MkDocs</a> usando um <a href="https://github.com/readthedocs/sphinx_rtd_theme">tema</a> provido por <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versões">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/thomasjefersonm/Final-ED" class="fa fa-code-fork" style="color: #fcfcfc"> Final-ED</a>
+        </span>
+    
+    
+      <span><a href="../extracao/" style="color: #fcfcfc">&laquo; Anterior</a></span>
+    
+    
+      <span><a href="../silver/" style="color: #fcfcfc">Seguinte &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

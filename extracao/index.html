@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="pt_BR" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Grupo Final-ED (Engenharia de Software · UNISATC)" /><link rel="canonical" href="https://thomasjefersonm.github.io/Final-ED/extracao/" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>1. Extração (Landing) - Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../stylesheets/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "1. Extra\u00e7\u00e3o (Landing)";
+        var mkdocs_page_input_path = "extracao.md";
+        var mkdocs_page_url = "/Final-ED/extracao/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Trabalho Final - Pipeline de dados da Eleição Presidencial 2026
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Buscar documentos" aria-label="Buscar documentos" title="Digite o termo a ser buscado aqui" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Menu de navegação">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Contextualização</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">1. Extração (Landing)</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#o-que-e-a-camada-landing">O que é a camada landing</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#como-funciona">Como funciona</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#resultado">Resultado</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../bronze/">2. Ingestão (Bronze)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../silver/">3. Data Quality (Silver)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../gold/">4. Modelagem (Gold)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../orquestracao/">5. Orquestração (Airflow)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../incremental/">6. Carga incremental</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../dashboard/">7. Dashboard</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Menu de navegação em dispositivo móvel">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Documentos"></a></li>
+      <li class="breadcrumb-item active">1. Extração (Landing)</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/thomasjefersonm/Final-ED/edit/main/docs/extracao.md">Editar em Final-ED</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="1-extracao-landing">1. Extração → LANDING<a class="headerlink" href="#1-extracao-landing" title="Permanent link">&para;</a></h1>
+<p>Módulo: <code>airflow/include/pipeline/extracao.py</code> · Task: <code>extracao_landing</code></p>
+<div class="mermaid">flowchart LR
+    PG[("PostgreSQL&lt;br/&gt;14 tabelas")] -- "SELECT em blocos" --&gt; T["extracao_landing&lt;br/&gt;(1 task por tabela)"]
+    T -- "CSV" --&gt; L[("bucket landing")]
+    T -- "último dt_carga" --&gt; C["landing/_checkpoint/"]
+    C -. "lido na próxima carga" .-&gt; T</div>
+<blockquote>
+<p><strong>Em poucas palavras:</strong> é uma fotocópia. O pipeline tira uma cópia das tabelas do banco e guarda no Data Lake, sem mudar nada. Nas tabelas grandes, ele copia só as páginas novas desde a última vez.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Condição</th>
+<th>O que significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Formato bruto</td>
+<td>O dado é gravado em CSV, como veio da origem</td>
+</tr>
+<tr>
+<td>Um arquivo por carga</td>
+<td>O nome do arquivo leva a data e a hora da extração</td>
+</tr>
+<tr>
+<td>Incremental nas tabelas grandes</td>
+<td>Só entram as linhas com <code>dt_carga</code> maior que a da última carga</td>
+</tr>
+<tr>
+<td>Completa nos cadastros</td>
+<td>Tabelas pequenas são copiadas inteiras a cada carga</td>
+</tr>
+</tbody>
+</table>
+<h2 id="o-que-e-a-camada-landing">O que é a camada landing<a class="headerlink" href="#o-que-e-a-camada-landing" title="Permanent link">&para;</a></h2>
+<p>A landing é a porta de entrada do Data Lake. Ela recebe os dados no <strong>formato bruto original</strong>: como a origem é um banco SQL, o formato é <strong>CSV</strong>.</p>
+<p>Nada é corrigido nem convertido aqui. Se algum dia for preciso refazer as camadas seguintes, os arquivos originais continuam guardados.</p>
+<h2 id="como-funciona">Como funciona<a class="headerlink" href="#como-funciona" title="Permanent link">&para;</a></h2>
+<ol>
+<li>A task <code>listar_tabelas</code> pergunta ao próprio banco quais tabelas existem e gera o carimbo da carga (<code>aaaammdd_hhmmss</code>).</li>
+<li>O Airflow cria uma task <code>extracao_landing</code> para cada tabela, com até 4 rodando ao mesmo tempo.</li>
+<li>Nas tabelas incrementais (<code>apuracao_secao</code>, <code>votacao_secao</code> e <code>totalizacao</code>), a task lê o checkpoint e busca só as linhas mais novas.</li>
+<li>As linhas são lidas em blocos de 100.000, gravadas em um CSV e enviadas ao MinIO.</li>
+<li>Depois do envio, o checkpoint é atualizado com o maior <code>dt_carga</code> extraído.</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="c1"># tabela -&gt; coluna usada como controle da carga incremental</span>
+<span class="n">TABELAS_INCREMENTAIS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"apuracao_secao"</span><span class="p">:</span> <span class="s2">"dt_carga"</span><span class="p">,</span>
+    <span class="s2">"votacao_secao"</span><span class="p">:</span> <span class="s2">"dt_carga"</span><span class="p">,</span>
+    <span class="s2">"totalizacao"</span><span class="p">:</span> <span class="s2">"dt_carga"</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="n">coluna</span> <span class="o">=</span> <span class="n">TABELAS_INCREMENTAIS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">tabela</span><span class="p">)</span>
+<span class="n">checkpoint</span> <span class="o">=</span> <span class="n">ler_checkpoint</span><span class="p">(</span><span class="n">s3</span><span class="p">,</span> <span class="n">tabela</span><span class="p">)</span> <span class="k">if</span> <span class="n">coluna</span> <span class="k">else</span> <span class="kc">None</span>
+
+<span class="n">sql</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'SELECT * FROM "</span><span class="si">{</span><span class="n">schema</span><span class="si">}</span><span class="s1">"."</span><span class="si">{</span><span class="n">tabela</span><span class="si">}</span><span class="s1">"'</span>
+<span class="k">if</span> <span class="n">coluna</span> <span class="ow">and</span> <span class="n">checkpoint</span><span class="p">:</span>
+    <span class="n">sql</span> <span class="o">+=</span> <span class="sa">f</span><span class="s1">' WHERE "</span><span class="si">{</span><span class="n">coluna</span><span class="si">}</span><span class="s1">" &gt; %s'</span>      <span class="c1"># só o que mudou desde a última carga</span>
+
+<span class="c1"># leitura em blocos, com cursor no servidor</span>
+<span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="sa">f</span><span class="s2">"DECLARE cur_extracao NO SCROLL CURSOR FOR </span><span class="si">{</span><span class="n">sql</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">params</span><span class="p">)</span>
+<span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="n">cur</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="sa">f</span><span class="s2">"FETCH FORWARD </span><span class="si">{</span><span class="n">TAMANHO_BLOCO</span><span class="si">}</span><span class="s2"> FROM cur_extracao"</span><span class="p">)</span>
+    <span class="n">bloco</span> <span class="o">=</span> <span class="n">cur</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">bloco</span><span class="p">:</span>
+        <span class="k">break</span>
+    <span class="n">escritor</span><span class="o">.</span><span class="n">writerows</span><span class="p">(</span><span class="n">bloco</span><span class="p">)</span>
+
+<span class="n">s3</span><span class="o">.</span><span class="n">upload_file</span><span class="p">(</span><span class="n">caminho_tmp</span><span class="p">,</span> <span class="s2">"landing"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">tabela</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">tabela</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">carimbo</span><span class="si">}</span><span class="s2">.csv"</span><span class="p">)</span>
+<span class="n">gravar_checkpoint</span><span class="p">(</span><span class="n">s3</span><span class="p">,</span> <span class="n">tabela</span><span class="p">,</span> <span class="n">coluna</span><span class="p">,</span> <span class="n">maior_valor</span><span class="p">,</span> <span class="n">carimbo</span><span class="p">)</span>
+</code></pre></div>
+<p>O checkpoint só é gravado depois que o arquivo chegou ao MinIO. Se o envio falhar, a próxima execução refaz a mesma carga, sem perder linhas.</p>
+<h2 id="resultado">Resultado<a class="headerlink" href="#resultado" title="Permanent link">&para;</a></h2>
+<p>Estrutura do bucket <code>landing</code>:</p>
+<div class="highlight"><pre><span></span><code>landing/
+├── _checkpoint/
+│   ├── apuracao_secao.json
+│   ├── totalizacao.json
+│   └── votacao_secao.json
+├── apuracao_secao/apuracao_secao_&lt;aaaammdd_hhmmss&gt;.csv
+├── candidato/candidato_&lt;aaaammdd_hhmmss&gt;.csv
+├── ...
+└── votacao_secao/votacao_secao_&lt;aaaammdd_hhmmss&gt;.csv
+</code></pre></div>
+<p>Linhas extraídas na primeira carga (carga completa de todas as tabelas):</p>
+<table>
+<thead>
+<tr>
+<th>Arquivo</th>
+<th style="text-align: right;">Linhas</th>
+<th>Tipo de extração</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>votacao_secao_*.csv</code></td>
+<td style="text-align: right;">138.278</td>
+<td>incremental</td>
+</tr>
+<tr>
+<td><code>totalizacao_candidato_*.csv</code></td>
+<td style="text-align: right;">46.300</td>
+<td>completa</td>
+</tr>
+<tr>
+<td><code>apuracao_secao_*.csv</code></td>
+<td style="text-align: right;">34.652</td>
+<td>incremental</td>
+</tr>
+<tr>
+<td><code>secao_*.csv</code></td>
+<td style="text-align: right;">17.326</td>
+<td>completa</td>
+</tr>
+<tr>
+<td><code>totalizacao_*.csv</code></td>
+<td style="text-align: right;">8.685</td>
+<td>incremental</td>
+</tr>
+<tr>
+<td><code>local_votacao_*.csv</code></td>
+<td style="text-align: right;">3.452</td>
+<td>completa</td>
+</tr>
+<tr>
+<td><code>municipio_*.csv</code></td>
+<td style="text-align: right;">295</td>
+<td>completa</td>
+</tr>
+<tr>
+<td><code>zona_*.csv</code></td>
+<td style="text-align: right;">100</td>
+<td>completa</td>
+</tr>
+<tr>
+<td><code>partido_*.csv</code></td>
+<td style="text-align: right;">30</td>
+<td>completa</td>
+</tr>
+<tr>
+<td><code>candidato_*.csv</code></td>
+<td style="text-align: right;">13</td>
+<td>completa</td>
+</tr>
+<tr>
+<td><code>turno_*.csv</code></td>
+<td style="text-align: right;">2</td>
+<td>completa</td>
+</tr>
+<tr>
+<td><code>uf_*.csv</code>, <code>cargo_*.csv</code>, <code>eleicao_*.csv</code></td>
+<td style="text-align: right;">1 cada</td>
+<td>completa</td>
+</tr>
+</tbody>
+</table>
+<p>Formato do checkpoint (valores de exemplo):</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"tabela"</span><span class="p">:</span><span class="w"> </span><span class="s2">"votacao_secao"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"coluna"</span><span class="p">:</span><span class="w"> </span><span class="s2">"dt_carga"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"ultimo_valor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-12T00:05:41.118204"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"carga"</span><span class="p">:</span><span class="w"> </span><span class="s2">"20261128_020003"</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Nas cargas seguintes, se nada mudou na origem, as tabelas incrementais não geram arquivo novo.</p>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Navegação no rodapé">
+        <a href=".." class="btn btn-neutral float-left" title="Contextualização"><span class="icon icon-circle-arrow-left"></span> Anterior</a>
+        <a href="../bronze/" class="btn btn-neutral float-right" title="2. Ingestão (Bronze)">Seguinte <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Engenharia de Dados · Engenharia de Software · UNISATC</p>
+  </div>
+
+  Construído com <a href="https://www.mkdocs.org/">MkDocs</a> usando um <a href="https://github.com/readthedocs/sphinx_rtd_theme">tema</a> provido por <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versões">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/thomasjefersonm/Final-ED" class="fa fa-code-fork" style="color: #fcfcfc"> Final-ED</a>
+        </span>
+    
+    
+      <span><a href=".." style="color: #fcfcfc">&laquo; Anterior</a></span>
+    
+    
+      <span><a href="../bronze/" style="color: #fcfcfc">Seguinte &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>

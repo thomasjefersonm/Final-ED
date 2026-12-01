@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+         <loc>https://thomasjefersonm.github.io/Final-ED/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+         <loc>https://thomasjefersonm.github.io/Final-ED/bronze/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+         <loc>https://thomasjefersonm.github.io/Final-ED/dashboard/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+         <loc>https://thomasjefersonm.github.io/Final-ED/extracao/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+         <loc>https://thomasjefersonm.github.io/Final-ED/gold/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+         <loc>https://thomasjefersonm.github.io/Final-ED/incremental/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+         <loc>https://thomasjefersonm.github.io/Final-ED/orquestracao/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+         <loc>https://thomasjefersonm.github.io/Final-ED/silver/</loc>
+         <lastmod>2026-12-01</lastmod>
+    </url>
+</urlset>

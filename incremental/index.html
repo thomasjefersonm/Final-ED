@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html class="writer-html5" lang="pt_BR" >
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="author" content="Grupo Final-ED (Engenharia de Software · UNISATC)" /><link rel="canonical" href="https://thomasjefersonm.github.io/Final-ED/incremental/" />
+      <link rel="shortcut icon" href="../img/favicon.ico" />
+    <title>6. Carga incremental - Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</title>
+    <link rel="stylesheet" href="../css/theme.css" />
+    <link rel="stylesheet" href="../css/theme_extra.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" />
+        <link href="../stylesheets/extra.css" rel="stylesheet" />
+    
+      <script>
+        // Current page data
+        var mkdocs_page_name = "6. Carga incremental";
+        var mkdocs_page_input_path = "incremental.md";
+        var mkdocs_page_url = "/Final-ED/incremental/";
+      </script>
+    
+    <!--[if lt IE 9]>
+      <script src="../js/html5shiv.min.js"></script>
+    <![endif]-->
+      <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+      <script>hljs.highlightAll();</script> 
+</head>
+
+<body class="wy-body-for-nav" role="document">
+
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side stickynav">
+    <div class="wy-side-scroll">
+      <div class="wy-side-nav-search">
+          <a href=".." class="icon icon-home"> Trabalho Final - Pipeline de dados da Eleição Presidencial 2026
+        </a><div role="search">
+  <form id ="rtd-search-form" class="wy-form" action="../search.html" method="get">
+      <input type="text" name="q" placeholder="Buscar documentos" aria-label="Buscar documentos" title="Digite o termo a ser buscado aqui" />
+  </form>
+</div>
+      </div>
+
+      <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Menu de navegação">
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="..">Contextualização</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../extracao/">1. Extração (Landing)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../bronze/">2. Ingestão (Bronze)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../silver/">3. Data Quality (Silver)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../gold/">4. Modelagem (Gold)</a>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../orquestracao/">5. Orquestração (Airflow)</a>
+                </li>
+              </ul>
+              <ul class="current">
+                <li class="toctree-l1 current"><a class="reference internal current" href="#">6. Carga incremental</a>
+    <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#o-que-e-carga-incremental">O que é carga incremental</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#como-funciona">Como funciona</a>
+        <ul>
+    <li class="toctree-l3"><a class="reference internal" href="#1-reexecucao-sem-mudancas">1. Reexecução sem mudanças</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#2-mudanca-em-uma-dimensao-scd-tipo-2">2. Mudança em uma dimensão (SCD tipo 2)</a>
+    </li>
+    <li class="toctree-l3"><a class="reference internal" href="#3-mudanca-em-um-fato">3. Mudança em um fato</a>
+    </li>
+        </ul>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#resultado">Resultado</a>
+    </li>
+    <li class="toctree-l2"><a class="reference internal" href="#conferencia-pelo-historico-do-delta">Conferência pelo histórico do Delta</a>
+    </li>
+    </ul>
+                </li>
+              </ul>
+              <ul>
+                <li class="toctree-l1"><a class="reference internal" href="../dashboard/">7. Dashboard</a>
+                </li>
+              </ul>
+      </div>
+    </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+      <nav class="wy-nav-top" role="navigation" aria-label="Menu de navegação em dispositivo móvel">
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="..">Trabalho Final - Pipeline de dados da Eleição Presidencial 2026</a>
+        
+      </nav>
+      <div class="wy-nav-content">
+        <div class="rst-content"><div role="navigation" aria-label="breadcrumbs navigation">
+  <ul class="wy-breadcrumbs">
+    <li><a href=".." class="icon icon-home" aria-label="Documentos"></a></li>
+      <li class="breadcrumb-item active">6. Carga incremental</li>
+    <li class="wy-breadcrumbs-aside">
+          <a href="https://github.com/thomasjefersonm/Final-ED/edit/main/docs/incremental.md">Editar em Final-ED</a>
+    </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+            <div class="section" itemprop="articleBody">
+              
+                <h1 id="6-carga-incremental">6. Carga incremental<a class="headerlink" href="#6-carga-incremental" title="Permanent link">&para;</a></h1>
+<p>Roteiro da demonstração prática. Os comandos SQL rodam no <strong>PostgreSQL de origem</strong>.</p>
+<div class="mermaid">flowchart LR
+    O["mudança na origem&lt;br/&gt;(dt_carga = agora)"] --&gt; L["landing&lt;br/&gt;CSV só com a diferença"]
+    L --&gt; B["bronze&lt;br/&gt;append"]
+    B --&gt; S["silver&lt;br/&gt;fica a versão mais recente"]
+    S --&gt; G["gold&lt;br/&gt;MERGE: nova versão na dimensão,&lt;br/&gt;linhas atualizadas no fato"]</div>
+<blockquote>
+<p><strong>Em poucas palavras:</strong> é como atualizar um caderno de anotações. Em vez de copiar o caderno inteiro toda vez, anota-se só o que mudou desde a última página marcada. O marcador de página é o checkpoint.</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Condição</th>
+<th>O que significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Só a diferença trafega</td>
+<td>Uma mudança em 500 linhas gera um arquivo de 500 linhas, e não a tabela inteira</td>
+</tr>
+<tr>
+<td>Reexecutar não duplica</td>
+<td>Rodar o pipeline de novo, sem mudanças, não altera nada</td>
+</tr>
+<tr>
+<td>O histórico é preservado</td>
+<td>A dimensão guarda a versão antiga e a nova</td>
+</tr>
+</tbody>
+</table>
+<h2 id="o-que-e-carga-incremental">O que é carga incremental<a class="headerlink" href="#o-que-e-carga-incremental" title="Permanent link">&para;</a></h2>
+<p>Carga incremental é levar para o destino apenas o que é <strong>novo</strong> ou <strong>mudou</strong> desde a última carga. O contrário é a carga completa, que apaga e recria tudo a cada execução. Cada camada do projeto tem o seu mecanismo:</p>
+<table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th>Mecanismo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Origem → Landing</td>
+<td>Checkpoint por tabela (<code>dt_carga</code>), gravado em <code>landing/_checkpoint/</code></td>
+</tr>
+<tr>
+<td>Landing → Bronze</td>
+<td>Controle dos arquivos já carregados, pela coluna <code>nome_arquivo</code></td>
+</tr>
+<tr>
+<td>Bronze → Silver</td>
+<td>Deduplicação pela chave primária, mantendo a versão mais recente</td>
+</tr>
+<tr>
+<td>Silver → Gold (dimensões)</td>
+<td>SCD tipo 2 com <code>MERGE</code></td>
+</tr>
+<tr>
+<td>Silver → Gold (fatos)</td>
+<td>Seleção do que é novo ou corrigido, seguida de <code>MERGE</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="como-funciona">Como funciona<a class="headerlink" href="#como-funciona" title="Permanent link">&para;</a></h2>
+<p>O pipeline precisa ter rodado ao menos uma vez (carga inicial). A demonstração tem três passos.</p>
+<h3 id="1-reexecucao-sem-mudancas">1. Reexecução sem mudanças<a class="headerlink" href="#1-reexecucao-sem-mudancas" title="Permanent link">&para;</a></h3>
+<p>Dispare a DAG <code>pipeline_eleicao_2026</code> sem alterar nada na origem.</p>
+<table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>extracao_landing</code> (tabelas incrementais)</td>
+<td><code>tipo: incremental</code>, <code>linhas: 0</code>, nenhum arquivo novo</td>
+</tr>
+<tr>
+<td><code>landing_para_bronze</code></td>
+<td>tabelas incrementais com <code>arquivos: 0</code></td>
+</tr>
+<tr>
+<td><code>silver_para_gold</code></td>
+<td>dimensões sem novas versões; fatos não são tocados</td>
+</tr>
+</tbody>
+</table>
+<h3 id="2-mudanca-em-uma-dimensao-scd-tipo-2">2. Mudança em uma dimensão (SCD tipo 2)<a class="headerlink" href="#2-mudanca-em-uma-dimensao-scd-tipo-2" title="Permanent link">&para;</a></h3>
+<p>Altere a situação de um candidato na origem e dispare a DAG:</p>
+<div class="highlight"><pre><span></span><code><span class="k">UPDATE</span><span class="w"> </span><span class="n">candidato</span>
+<span class="w">   </span><span class="k">SET</span><span class="w"> </span><span class="n">ds_sit_tot_turno</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'ELEITO'</span><span class="p">,</span>
+<span class="w">       </span><span class="n">dt_atualizacao</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">()</span>
+<span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">nr_candidato</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="n">número</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="n">candidato</span><span class="o">&gt;</span><span class="p">;</span>
+</code></pre></div>
+<p>Na <code>dim_candidato</code>, a versão anterior fica com <code>registro_atual = false</code> e <code>vigencia_fim</code> preenchida, e surge uma nova linha com a nova situação e outra <code>sk_candidato</code>. A tabela ganha exatamente uma linha.</p>
+<h3 id="3-mudanca-em-um-fato">3. Mudança em um fato<a class="headerlink" href="#3-mudanca-em-um-fato" title="Permanent link">&para;</a></h3>
+<p>Corrija a apuração de 500 seções do 2º turno e dispare a DAG. O comando move um voto nulo para abstenção, respeitando as regras de conferência do banco, e atualiza a <code>dt_carga</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">UPDATE</span><span class="w"> </span><span class="n">apuracao_secao</span>
+<span class="w">   </span><span class="k">SET</span><span class="w"> </span><span class="n">qt_comparecimento</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">qt_comparecimento</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">       </span><span class="n">qt_abstencoes</span><span class="w">     </span><span class="o">=</span><span class="w"> </span><span class="n">qt_abstencoes</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">       </span><span class="n">qt_votos_nulos</span><span class="w">    </span><span class="o">=</span><span class="w"> </span><span class="n">qt_votos_nulos</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="w">       </span><span class="n">dt_carga</span><span class="w">          </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">()</span>
+<span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="p">(</span><span class="n">id_turno</span><span class="p">,</span><span class="w"> </span><span class="n">id_secao</span><span class="p">)</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id_turno</span><span class="p">,</span><span class="w"> </span><span class="n">id_secao</span>
+<span class="w">          </span><span class="k">FROM</span><span class="w"> </span><span class="n">apuracao_secao</span>
+<span class="w">         </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id_turno</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
+<span class="w">           </span><span class="k">AND</span><span class="w"> </span><span class="n">st_secao_instalada</span>
+<span class="w">           </span><span class="k">AND</span><span class="w"> </span><span class="n">qt_votos_nulos</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">         </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">id_secao</span>
+<span class="w">         </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">500</span><span class="p">);</span>
+</code></pre></div>
+<h2 id="resultado">Resultado<a class="headerlink" href="#resultado" title="Permanent link">&para;</a></h2>
+<p>O que conferir em cada etapa depois do passo 3:</p>
+<table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>extracao_landing</code> → <code>apuracao_secao</code></td>
+<td><code>tipo: incremental</code>, <code>linhas: 500</code>, um CSV novo só com essas linhas</td>
+</tr>
+<tr>
+<td>Checkpoint</td>
+<td><code>landing/_checkpoint/apuracao_secao.json</code> com o novo <code>ultimo_valor</code></td>
+</tr>
+<tr>
+<td><code>landing_para_bronze</code></td>
+<td><code>modo: append</code>, <code>arquivos: 1</code>, <code>linhas: 500</code></td>
+</tr>
+<tr>
+<td><code>bronze_para_silver</code></td>
+<td><code>duplicadas_removidas</code> sobe 500; a silver mantém uma linha por seção</td>
+</tr>
+<tr>
+<td><code>validar_qualidade_silver</code></td>
+<td>aprovado</td>
+</tr>
+<tr>
+<td><code>silver_para_gold</code></td>
+<td>o <code>MERGE</code> atualiza 500 linhas da <code>fato_apuracao_secao</code>; o total de linhas não muda</td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td>comparecimento e abstenção do 2º turno mudam levemente</td>
+</tr>
+</tbody>
+</table>
+<p>O dashboard guarda os dados em cache por 10 minutos. Para ver a mudança na hora, use a opção <em>Clear cache</em> no menu do Streamlit.</p>
+<h2 id="conferencia-pelo-historico-do-delta">Conferência pelo histórico do Delta<a class="headerlink" href="#conferencia-pelo-historico-do-delta" title="Permanent link">&para;</a></h2>
+<p>O Delta Lake registra cada operação feita na tabela. O histórico mostra que a última carga foi um <code>MERGE</code> e quantas linhas ele tocou. O comando roda dentro do container do Airflow (o nome aparece em <code>docker ps</code>):</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>&lt;container-scheduler&gt;<span class="w"> </span>/opt/spark-venv/bin/python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
+<span class="s">import sys</span>
+<span class="s">sys.path.insert(0, "/usr/local/airflow/include")</span>
+<span class="s">from delta.tables import DeltaTable</span>
+<span class="s">from pipeline.spark import criar_spark</span>
+
+<span class="s">spark = criar_spark("historico")</span>
+<span class="s">spark.sparkContext.setLogLevel("ERROR")</span>
+
+<span class="s">spark.read.format("delta").load("s3a://gold/dim_candidato") \</span>
+<span class="s">    .select("sq_candidato", "nm_urna_candidato", "ds_sit_tot_turno",</span>
+<span class="s">            "vigencia_inicio", "vigencia_fim", "registro_atual") \</span>
+<span class="s">    .orderBy("sq_candidato", "vigencia_inicio").show(30, truncate=False)</span>
+
+<span class="s">for tabela in ("dim_candidato", "fato_apuracao_secao"):</span>
+<span class="s">    print(tabela)</span>
+<span class="s">    DeltaTable.forPath(spark, f"s3a://gold/{tabela}").history(5) \</span>
+<span class="s">        .select("version", "timestamp", "operation", "operationMetrics") \</span>
+<span class="s">        .show(truncate=False)</span>
+<span class="s">spark.stop()</span>
+<span class="s">EOF</span>
+</code></pre></div>
+<p>Em <code>operationMetrics</code>, os campos <code>numTargetRowsUpdated</code> e <code>numTargetRowsInserted</code> mostram as linhas atualizadas e inseridas.</p>
+<table>
+<thead>
+<tr>
+<th>O que olhar</th>
+<th>Onde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Resumo de cada task</td>
+<td>Airflow → task → XCom ou Logs</td>
+</tr>
+<tr>
+<td>Arquivos da landing e checkpoints</td>
+<td>Console do MinIO → bucket <code>landing</code></td>
+</tr>
+<tr>
+<td>Histórico das tabelas (<code>_delta_log</code>)</td>
+<td>Console do MinIO → buckets <code>bronze</code>, <code>silver</code> e <code>gold</code></td>
+</tr>
+<tr>
+<td>Efeito final</td>
+<td>Dashboard</td>
+</tr>
+</tbody>
+</table>
+              
+            </div>
+          </div><footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="Navegação no rodapé">
+        <a href="../orquestracao/" class="btn btn-neutral float-left" title="5. Orquestração (Airflow)"><span class="icon icon-circle-arrow-left"></span> Anterior</a>
+        <a href="../dashboard/" class="btn btn-neutral float-right" title="7. Dashboard">Seguinte <span class="icon icon-circle-arrow-right"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <!-- Copyright etc -->
+      <p>Engenharia de Dados · Engenharia de Software · UNISATC</p>
+  </div>
+
+  Construído com <a href="https://www.mkdocs.org/">MkDocs</a> usando um <a href="https://github.com/readthedocs/sphinx_rtd_theme">tema</a> provido por <a href="https://readthedocs.org">Read the Docs</a>.
+</footer>
+          
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <div class="rst-versions" role="note" aria-label="Versões">
+  <span class="rst-current-version" data-toggle="rst-current-version">
+    
+        <span>
+          <a href="https://github.com/thomasjefersonm/Final-ED" class="fa fa-code-fork" style="color: #fcfcfc"> Final-ED</a>
+        </span>
+    
+    
+      <span><a href="../orquestracao/" style="color: #fcfcfc">&laquo; Anterior</a></span>
+    
+    
+      <span><a href="../dashboard/" style="color: #fcfcfc">Seguinte &raquo;</a></span>
+    
+  </span>
+</div>
+    <script src="../js/jquery-3.6.0.min.js"></script>
+    <script>var base_url = "..";</script>
+    <script src="../js/theme_extra.js"></script>
+    <script src="../js/theme.js"></script>
+      <script src="https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js"></script>
+      <script src="../search/main.js"></script>
+    <script>
+        jQuery(function () {
+            SphinxRtdTheme.Navigation.enable(true);
+        });
+    </script>
+
+</body>
+</html>
