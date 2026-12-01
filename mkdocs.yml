@@ -1,5 +1,6 @@
-site_name: Final-ED - Eleição Presidencial 2026
-site_description: Pipeline de dados com Data Lake (MinIO), arquitetura medalhão, Apache Spark e Delta Lake
+site_name: Trabalho Final - Pipeline de dados da Eleição Presidencial 2026
+site_description: Pipeline de dados com Data Lake (MinIO), arquitetura medalhão, Apache Airflow, Apache Spark e Delta Lake
+site_author: Grupo Final-ED (Engenharia de Software · UNISATC)
 site_url: https://thomasjefersonm.github.io/Final-ED/
 
 repo_name: Final-ED
@@ -9,43 +10,39 @@ edit_uri: edit/main/docs/
 docs_dir: docs
 
 nav:
-  - Home: index.md
-  - Ambiente (Docker + MinIO): ambiente.md
-  - Arquitetura medalhão: arquitetura.md
-  - Dashboard (KPIs e métricas): dashboard.md
+  - Contextualização: index.md
+  - 1. Extração (Landing): extracao.md
+  - 2. Ingestão (Bronze): bronze.md
+  - 3. Data Quality (Silver): silver.md
+  - 4. Modelagem (Gold): gold.md
+  - 5. Orquestração (Airflow): orquestracao.md
+  - 6. Carga incremental: incremental.md
+  - 7. Dashboard: dashboard.md
 
 theme:
-  name: material
-  language: pt
-  palette:
-    primary: blue
-    accent: light-blue
-  features:
-    - navigation.footer
-    - navigation.tabs
-    - navigation.path
-    - navigation.top
-    - content.code.copy
-  icon:
-    repo: fontawesome/brands/github
-
-extra:
-  generator: false
+  name: readthedocs
+  locale: pt_BR
+  navigation_depth: 3
+  collapse_navigation: true
 
 copyright: Engenharia de Dados · Engenharia de Software · UNISATC
 
 extra_css:
   - stylesheets/extra.css
 
+extra_javascript:
+  - https://unpkg.com/mermaid@10.9.1/dist/mermaid.min.js
+
 plugins:
   - search
 
 markdown_extensions:
-  - admonition
   - attr_list
-  - md_in_html
   - tables
-  - pymdownx.details
-  - pymdownx.superfences
-  - pymdownx.keys
-  - pymdownx.mark
+  - toc:
+      permalink: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_div_format
